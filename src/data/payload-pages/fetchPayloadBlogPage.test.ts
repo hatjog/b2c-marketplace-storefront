@@ -269,3 +269,68 @@ describe('fetchPayloadBlogPage — market default fallback (CAP-4 / AC2)', () =>
     expect(page).toBeNull();
   });
 });
+// Story 6.5 (v1.17.0), AC2 / DW-15-046 — `content=null` + written `content_html` mirror
+// (failed HTML→Lexical sync) must not 404 the article in ANY of the 4 route locales,
+// and must not hide a post that has no text anywhere.
+describe('fetchPayloadBlogPage — content=null with HTML mirror (DW-15-046)', () => {
+  const html =
+    '<h2>Makijaż na cały dzień</h2><p>Delikatny <strong>makijaż</strong> &amp; trwałość.</p>' +
+    '<ul><li>Baza</li><li>Puder</li></ul>';
+
+  const nullContentDoc = (overrides: Record<string, unknown> = {}) => ({
+    id: 'p1',
+    title: 'Makijaż',
+    slug: 'makijaz',
+    excerpt: 'Zajawka',
+    page_type: 'blog',
+    _status: 'published',
+    hero_image: { url: '/images/blog/post-1.jpg', alt: 'Hero alt' },
+    content: null,
+    structuredData: { content_html: html },
+    ...overrides
+  });
+
+  function stub(docsByLocale: Record<string, unknown[]>) {
+    process.env.PAYLOAD_API_URL = 'https://payload.test';
+    const requested: string[] = [];
+    global.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = toUrl(input);
+      const locale = url.searchParams.get('locale') ?? '';
+      requested.push(locale);
+      return jsonResponse({ docs: docsByLocale[locale] ?? [] });
+    }) as unknown as typeof fetch;
+    return requested;
+  }
+
+  it.each(['pl', 'en', 'ua', 'de'])('locale %s resolves the article instead of null (no 404)', async locale => {
+    // Payload with `fallback-locale=none`: only the market default (pl) carries the doc.
+    stub({ pl: [nullContentDoc()] });
+    const page = await fetchPayloadBlogPage({ locale, fallbackLocale: 'pl', slug: 'makijaz', marketId: '' });
+    expect(page).not.toBeNull();
+    expect(page!.content).toEqual([
+      { type: 'heading-2', text: 'Makijaż na cały dzień' },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Delikatny makijaż & trwałość.' }] },
+      { type: 'unordered-list', items: [[{ type: 'text', text: 'Baza' }], [{ type: 'text', text: 'Puder' }]] }
+    ]);
+    expect(page!.contentFallbackLocale).toBe(locale === 'pl' ? null : 'pl');
+  });
+
+  it('a non-default locale never borrows the default-locale mirror as its own text', async () => {
+    const requested = stub({ de: [nullContentDoc({ title: 'Make-up' })], pl: [nullContentDoc()] });
+    const page = await fetchPayloadBlogPage({ locale: 'de', fallbackLocale: 'pl', slug: 'makijaz', marketId: '' });
+    expect(requested).toEqual(['de', 'pl']);
+    expect(page!.title).toBe('Makijaż');
+    expect(page!.contentFallbackLocale).toBe('pl');
+  });
+
+  it('still fails closed when neither content nor mirror carries text', async () => {
+    stub({ pl: [nullContentDoc({ structuredData: { content_html: '<p>   </p>' } })] });
+    await expect(
+      fetchPayloadBlogPage({ locale: 'pl', fallbackLocale: 'pl', slug: 'makijaz', marketId: '' })
+    ).resolves.toBeNull();
+    stub({ pl: [nullContentDoc({ structuredData: {} })] });
+    await expect(
+      fetchPayloadBlogPage({ locale: 'pl', fallbackLocale: 'pl', slug: 'makijaz', marketId: '' })
+    ).resolves.toBeNull();
+  });
+});

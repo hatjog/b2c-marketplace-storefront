@@ -6,6 +6,7 @@ import type { HttpTypes } from '@medusajs/types';
 import type { EmblaCarouselType } from 'embla-carousel';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Indicator } from '@/components/atoms';
 import { safeDecodeURIComponent } from '@/lib/helpers/decode-uri';
@@ -64,7 +65,7 @@ export const ProductCarouselIndicator = ({
               onClick={() => changeSlideHandler(index)}
             >
               <Image
-                src={safeDecodeURIComponent(slide.url)}
+                src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(slide.url))}
                 alt={t('image_alt', { name: productTitle ?? t('fallback_name') })}
                 width={64}
                 height={64}

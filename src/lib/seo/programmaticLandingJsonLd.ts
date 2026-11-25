@@ -62,7 +62,7 @@ function assertRequiredFields(data: ProgrammaticLandingData, canonicalUrl: strin
     throw new Error('Programmatic landing Place requires address locality');
   }
   if (!data.offer.labels[data.locale]) {
-    throw new Error('Programmatic landing Offer requires localized name');
+    throw new Error('Programmatic landing ItemList requires localized name');
   }
 }
 
@@ -73,7 +73,7 @@ export function buildProgrammaticLandingJsonLd(
   assertRequiredFields(data, canonicalUrl);
 
   const placeId = `${canonicalUrl}#place`;
-  const offerCatalogId = `${canonicalUrl}#offer-catalog`;
+  const itemListId = `${canonicalUrl}#item-list`;
 
   const jsonLd = stripUndefined({
     '@context': 'https://schema.org',
@@ -107,21 +107,23 @@ export function buildProgrammaticLandingJsonLd(
           longitude: data.location.geo.longitude
         }
       },
+      // Story 6.5 (v1.17.0), AC3 / DW-15-117 / AD-18: these landings are fed from
+      // fixtures (`src/lib/programmatic-landing.ts`), never from the Store API, so the
+      // backend commerce-state gate cannot strip an `Offer` here in ANY state. Declaring
+      // `OfferCatalog`/`Offer` (+ a price currency) to search engines on a market that
+      // does not sell is a commercial claim the page cannot back. The landing therefore
+      // emits a neutral `ItemList`/`ListItem` of the linked listings — never an offer.
       {
-        '@type': 'OfferCatalog',
-        '@id': offerCatalogId,
+        '@type': 'ItemList',
+        '@id': itemListId,
         name: data.offer.labels[data.locale],
         url: canonicalUrl,
+        numberOfItems: data.featuredOffers.length,
         itemListElement: data.featuredOffers.map((offer, index) => ({
-          '@type': 'Offer',
-          '@id': `${canonicalUrl}#offer-${index + 1}`,
+          '@type': 'ListItem',
+          position: index + 1,
           name: offer.title,
-          url: new URL(offer.href, canonicalUrl).toString(),
-          seller: {
-            '@type': 'Organization',
-            name: offer.sellerName
-          },
-          priceCurrency: offer.priceDisplay ? 'PLN' : undefined
+          url: new URL(offer.href, canonicalUrl).toString()
         }))
       }
     ]

@@ -1,5 +1,6 @@
 import type { HttpTypes } from '@medusajs/types';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { ArrowRightIcon } from '@/icons';
 
@@ -20,7 +21,7 @@ export const FeaturedCategory = ({ category, onLinkClick }: Props) => {
       <div className="bg-initial relative aspect-square h-full max-h-[248px] w-full rounded-t-sm">
         {category && category.metadata && (
           <Image
-            src={category.metadata?.image_url as string}
+            src={guardImageSrcOrPlaceholder(category.metadata?.image_url)}
             alt={category.name}
             width={100}
             height={100}

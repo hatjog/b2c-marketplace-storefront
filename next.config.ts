@@ -218,6 +218,14 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Story 6.5 (v1.17.0, DW-15-199): publish the RESOLVED allowlist above to the app bundle so
+// `src/lib/helpers/image-src-guard.ts` can degrade an unlisted src to a placeholder before
+// `next/image` renders it. Same array, not a copy — nothing here widens `remotePatterns`.
+nextConfig.env = {
+  ...(nextConfig.env ?? {}),
+  GP_IMAGE_REMOTE_PATTERNS: JSON.stringify(nextConfig.images?.remotePatterns ?? [])
+};
+
 const withNextIntl = createNextIntlPlugin('./src/i18n.ts');
 
 export default withSentryConfig(withNextIntl(nextConfig), {

@@ -259,3 +259,52 @@ describe('VendorBadge — header variant (AC #1)', () => {
     expect(nameSpan).toBeNull()
   })
 })
+
+// ---------------------------------------------------------------------------
+// Story 6.5 (v1.17.0), AC1 / DW-15-199 — a src outside images.remotePatterns must degrade
+// to the initials placeholder instead of reaching next/image (which throws in render).
+// ---------------------------------------------------------------------------
+
+describe('VendorBadge — src outside images.remotePatterns (DW-15-199)', () => {
+  const allowlist = JSON.stringify([{ protocol: 'https', hostname: 'images.unsplash.com' }])
+
+  it('does NOT render next/image for a host outside the allowlist; initials stay', () => {
+    vi.stubEnv('GP_IMAGE_REMOTE_PATTERNS', allowlist)
+    try {
+      const result = VendorBadge({
+        vendor: { ...baseVendor, photoUrl: 'https://kremidotyk.pl/logo.jpg' },
+        variant: 'pdp',
+      }) as ReactEl
+      expect(findElement(result, el => el.type === 'mock-next-image')).toBeNull()
+      expect(
+        findElement(result, el => el.type === 'span' && el.props.children === 'SP'),
+      ).not.toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('still renders next/image for an allowlisted host', () => {
+    vi.stubEnv('GP_IMAGE_REMOTE_PATTERNS', allowlist)
+    try {
+      const photoUrl = 'https://images.unsplash.com/photo-1.jpg'
+      const result = VendorBadge({ vendor: { ...baseVendor, photoUrl }, variant: 'pdp' }) as ReactEl
+      expect(findElement(result, el => el.type === 'mock-next-image')!.props.src).toBe(photoUrl)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('degrades a non-URL relative path (no leading slash) without throwing', () => {
+    vi.stubEnv('GP_IMAGE_REMOTE_PATTERNS', allowlist)
+    try {
+      const result = VendorBadge({
+        vendor: { ...baseVendor, photoUrl: 'kremidotyk.pl/logo.jpg' },
+        variant: 'header',
+      }) as ReactEl
+      expect(findElement(result, el => el.type === 'mock-next-image')).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
