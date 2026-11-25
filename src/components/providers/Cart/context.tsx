@@ -2,12 +2,12 @@ import { createContext, useContext } from 'react';
 
 import type { EntitlementLineItemMetadata } from '@/lib/voucher/entitlement-metadata';
 import type { AddToCartOutcome } from '@/lib/voucher/voucher-line-quantity';
-import type { Cart, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
+import type { Cart, CartState, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
 
 export type CartPurchaseMode = 'self' | 'gift';
 
 interface CartContextInterface {
-  cart: Cart | null;
+  cart: CartState | null;
   onAddToCart: (item: StoreCartLineItemOptimisticUpdate, currency_code: string) => void;
   addToCart: (params: {
     variantId: string;

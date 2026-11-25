@@ -12,6 +12,7 @@ import {
 import { resolveStorefrontImageSrc } from '@/lib/helpers/asset-reference';
 import { getMarketId } from '@/lib/helpers/market-filter';
 import medusaError from '@/lib/helpers/medusa-error';
+import { assertPersistedLineItemId } from '@/lib/helpers/optimistic-line-item';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
 import {
   localeAwareFetch,
@@ -659,6 +660,9 @@ export async function updateLineItem({ lineId, quantity }: { lineId: string; qua
     throw new Error('Missing lineItem ID when updating line item');
   }
 
+  // DW-15-192: syntetyczne id pozycji optymistycznej nie trafia do API.
+  assertPersistedLineItemId(lineId, 'update');
+
   const cartId = await getCartId();
 
   if (!cartId) {
@@ -739,6 +743,9 @@ export async function deleteLineItem(lineId: string) {
   if (!lineId) {
     throw new Error('Missing lineItem ID when deleting line item');
   }
+
+  // DW-15-192: syntetyczne id pozycji optymistycznej nie trafia do API.
+  assertPersistedLineItemId(lineId, 'delete');
 
   const cartId = await getCartId();
 

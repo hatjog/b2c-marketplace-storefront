@@ -8,7 +8,11 @@ import {
 } from '@/lib/data/cart';
 import type { EntitlementLineItemMetadata } from '@/lib/voucher/entitlement-metadata';
 import type { AddToCartOutcome } from '@/lib/voucher/voucher-line-quantity';
-import type { Cart, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
+import {
+  isOptimisticLineItemId,
+  OptimisticLineItemMutationError
+} from '@/lib/helpers/optimistic-line-item';
+import type { Cart, CartState, CartStateLineItem, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
 
 import { CartContext, type CartPurchaseMode } from './context';
 
@@ -17,7 +21,7 @@ interface CartProviderProps extends PropsWithChildren {
 }
 
 export function CartProvider({ cart, children }: CartProviderProps) {
-  const [cartState, setCartState] = useState(cart);
+  const [cartState, setCartState] = useState<CartState | null>(cart);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [isUpdatingItem, setIsUpdatingItem] = useState(false);
@@ -62,18 +66,24 @@ export function CartProvider({ cart, children }: CartProviderProps) {
 
   function handleAddToCart(newItem: StoreCartLineItemOptimisticUpdate, currency_code: string) {
     setCartState(prev => {
-      const currentItems = prev?.items || [];
+      // DW-15-196: bez koszyka nie ma czego aktualizować optymistycznie — nie
+      // budujemy „koszyka” z samej pozycji rzutem `as Cart`. Prawdziwy stan
+      // przyjdzie z `refreshCart()` po `addToCart`.
+      if (!prev) {
+        return prev;
+      }
+      const currentItems: CartStateLineItem[] = prev.items || [];
       const isNewItemInCart = currentItems.find(
         ({ variant_id }) => variant_id === newItem.variant_id
       );
 
       if (isNewItemInCart) {
-        const updatedItems = currentItems.map(currentItem => {
+        const updatedItems = currentItems.map((currentItem): CartStateLineItem => {
           if (currentItem.variant_id !== newItem.variant_id) {
             return currentItem;
           }
 
-          const newQuantity = currentItem.quantity + (newItem?.quantity || 0);
+          const newQuantity = (currentItem.quantity ?? 0) + (newItem?.quantity || 0);
           return {
             ...currentItem,
             quantity: newQuantity,
@@ -81,7 +91,7 @@ export function CartProvider({ cart, children }: CartProviderProps) {
             total: newQuantity * (newItem?.total || 0),
             tax_total: newQuantity * (newItem?.tax_total || 0)
           };
-        }) as StoreCartLineItemOptimisticUpdate[];
+        });
 
         const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
 
@@ -92,10 +102,10 @@ export function CartProvider({ cart, children }: CartProviderProps) {
           total,
           tax_total,
           currency_code
-        } as Cart;
+        };
       }
 
-      const updatedItems = [...currentItems, newItem] as StoreCartLineItemOptimisticUpdate[];
+      const updatedItems: CartStateLineItem[] = [...currentItems, newItem];
 
       const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
 
@@ -106,12 +116,17 @@ export function CartProvider({ cart, children }: CartProviderProps) {
         total,
         tax_total,
         currency_code
-      } as Cart;
+      };
     });
   }
 
   const updateCartItem = async (lineId: string, quantity: number) => {
     if (!cartState?.items) return;
+    // DW-15-192: pozycja optymistyczna nie istnieje w backendzie — jawny błąd
+    // (wołający pokazuje toast), zamiast połkniętego 4xx i „cofającego się” wiersza.
+    if (isOptimisticLineItemId(lineId)) {
+      throw new OptimisticLineItemMutationError(lineId, 'update');
+    }
 
     setIsUpdatingItem(true);
     setIsUpdating(true);
@@ -190,6 +205,10 @@ export function CartProvider({ cart, children }: CartProviderProps) {
 
   const removeCartItem = async (lineId: string) => {
     if (!cartState?.items) return;
+    // DW-15-192: patrz `updateCartItem`.
+    if (isOptimisticLineItemId(lineId)) {
+      throw new OptimisticLineItemMutationError(lineId, 'delete');
+    }
 
     setIsRemovingItem(true);
     setIsUpdating(true);
@@ -213,7 +232,7 @@ export function CartProvider({ cart, children }: CartProviderProps) {
     }
   };
 
-  function getItemsSummaryValues(items: StoreCartLineItemOptimisticUpdate[]) {
+  function getItemsSummaryValues(items: CartStateLineItem[]) {
     return items.reduce(
       (acc, item) => ({
         item_subtotal: (acc.item_subtotal || 0) + (item.subtotal || 0),
