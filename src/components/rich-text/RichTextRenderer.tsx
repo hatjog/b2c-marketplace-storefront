@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { buildHeadingId, isAllowedIframeUrl } from '@/lib/blog';
@@ -200,7 +201,7 @@ export function RichTextRenderer({
               >
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--bb-radius-panel)] bg-[var(--bb-tint-gold-08)]">
                   <Image
-                    src={node.src}
+                    src={guardImageSrcOrPlaceholder(node.src)}
                     alt={node.alt}
                     fill
                     sizes="(min-width: 1024px) 720px, 100vw"

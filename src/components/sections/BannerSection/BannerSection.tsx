@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Button } from '@/components/atoms/Button/Button';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
@@ -45,7 +46,7 @@ export const BannerSection = ({
           <div className="relative flex aspect-[4/3] justify-end rounded-sm lg:aspect-auto lg:h-full">
             <Image
               loading="lazy"
-              src={safeDecodeURIComponent(imageUrl)}
+              src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(imageUrl))}
               alt={heading || label}
               width={700}
               height={600}

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { safeDecodeURIComponent } from '@/lib/helpers/decode-uri';
 
@@ -13,7 +14,7 @@ export const SellerAvatar = ({
 }) => {
   return photo ? (
     <Image
-      src={safeDecodeURIComponent(photo)}
+      src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(photo))}
       alt={alt}
       width={size}
       height={size}

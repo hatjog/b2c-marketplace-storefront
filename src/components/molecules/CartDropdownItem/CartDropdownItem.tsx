@@ -54,7 +54,7 @@ export const CartDropdownItem = ({
       <div className="flex h-[132px] w-[100px] items-center justify-center">
         {!usesPlaceholderImage ? (
           <Image
-            src={thumbnailSrc}
+            src={guardImageSrcOrPlaceholder(thumbnailSrc)}
             alt={item.product_title || 'Product thumbnail'}
             width={80}
             height={90}

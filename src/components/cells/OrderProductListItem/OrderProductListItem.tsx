@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Divider } from '@/components/atoms';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
@@ -24,7 +25,7 @@ export const OrderProductListItem = ({
           <div className="relative flex h-16 w-[66px] items-center justify-center overflow-hidden rounded-sm">
             {item.thumbnail ? (
               <Image
-                src={item.thumbnail}
+                src={guardImageSrcOrPlaceholder(item.thumbnail)}
                 alt={item.title}
                 width={66}
                 height={66}

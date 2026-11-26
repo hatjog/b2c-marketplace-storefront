@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { ArrowRightIcon } from '@/icons';
@@ -38,7 +39,7 @@ export function ShopByStyleSection({ heading, items }: ShopByStyleSectionProps) 
                       repeating alt triggers axe image-redundant-alt. Empty alt = decorative. */}
                   <Image
                     loading="lazy"
-                    src={safeDecodeURIComponent(item.imageUrl)}
+                    src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(item.imageUrl))}
                     alt=""
                     fill
                     className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"

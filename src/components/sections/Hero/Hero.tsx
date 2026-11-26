@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import Link from 'next/link';
 
 import { ArrowRightIcon } from '@/icons';
@@ -87,7 +88,7 @@ export const Hero = ({
             transparent at the very edge → fully opaque by ~34% (past the face's left side),
             so the whole face stays crisp while the edge melts into the shadow. */}
         <Image
-          src={safeDecodeURIComponent(image)}
+          src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(image))}
           width={810}
           height={1215}
           alt={imageAlt}

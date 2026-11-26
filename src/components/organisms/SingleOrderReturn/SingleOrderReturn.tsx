@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Heading } from '@medusajs/ui';
 import { format } from 'date-fns';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Avatar, Badge, Card, Divider } from '@/components/atoms';
 import { StepProgressBar } from '@/components/cells/StepProgressBar/StepProgressBar';
@@ -163,7 +164,7 @@ export const SingleOrderReturn = ({
                     <div className="overflow-hidden rounded-sm border">
                       {filteredItem.thumbnail ? (
                         <Image
-                          src={filteredItem.thumbnail}
+                          src={guardImageSrcOrPlaceholder(filteredItem.thumbnail)}
                           alt={filteredItem.product_title}
                           width={60}
                           height={60}

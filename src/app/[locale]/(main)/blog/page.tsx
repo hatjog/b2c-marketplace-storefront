@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { BlogLayout } from '@/components/templates';
@@ -135,7 +136,7 @@ export default async function BlogIndexPage({
         >
           <div className="relative aspect-[4/3] overflow-hidden">
             <Image
-              src={post.image}
+              src={guardImageSrcOrPlaceholder(post.image)}
               alt={post.imageAlt}
               fill
               sizes="(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw"

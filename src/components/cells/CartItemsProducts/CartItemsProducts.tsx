@@ -1,6 +1,7 @@
 import type { HttpTypes } from '@medusajs/types';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { DeleteCartItemButton } from '@/components/molecules';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
@@ -79,7 +80,7 @@ export const CartItemsProducts = ({
               >
                 {!usesPlaceholderImage ? (
                   <Image
-                    src={thumbnailSrc}
+                    src={guardImageSrcOrPlaceholder(thumbnailSrc)}
                     alt={tCart('thumbnail_alt')}
                     width={100}
                     height={132}

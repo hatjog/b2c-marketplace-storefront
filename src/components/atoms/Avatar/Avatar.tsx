@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { guardImageSrc } from '@/lib/helpers/image-src-guard';
+import { guardImageSrc, guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { ProfileIcon } from '@/icons';
 import { cn } from '@/lib/utils';
@@ -35,7 +35,7 @@ export function Avatar({
       <Image
         width={150}
         height={150}
-        src={safeSrc}
+        src={guardImageSrcOrPlaceholder(safeSrc)}
         alt={alt || 'Avatar'}
         className={cn(baseClasses, sizeClasses[size], 'object-cover', className)}
         data-testid={dataTestId ?? 'avatar'}

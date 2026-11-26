@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { resolveCategoryImage } from '@/lib/category-images';
@@ -23,7 +24,7 @@ export function CategoryCard({
             name-repeating alt triggers axe image-redundant-alt. Empty alt = decorative. */}
         <Image
           loading="lazy"
-          src={imageSrc}
+          src={guardImageSrcOrPlaceholder(imageSrc)}
           alt=""
           fill
           sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw"

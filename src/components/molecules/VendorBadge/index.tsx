@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { guardImageSrc } from '@/lib/helpers/image-src-guard';
+import { guardImageSrc, guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -63,7 +63,7 @@ export function VendorBadge({ vendor, variant }: VendorBadgeProps) {
         {/* Image — overlays initials; hides itself on load error */}
         {photoSrc !== null && (
           <Image
-            src={photoSrc}
+            src={guardImageSrcOrPlaceholder(photoSrc)}
             alt={vendor.name}
             width={avatarSize}
             height={avatarSize}

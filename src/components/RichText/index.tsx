@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { buildHeadingId } from '@/lib/blog';
@@ -171,7 +172,7 @@ function renderNode(node: RichTextNode, index: number, idBase: string) {
         >
           {hasDimensions ? (
             <Image
-              src={node.src}
+              src={guardImageSrcOrPlaceholder(node.src)}
               alt={node.alt}
               width={node.width as number}
               height={node.height as number}

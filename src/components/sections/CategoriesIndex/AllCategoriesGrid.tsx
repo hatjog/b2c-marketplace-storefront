@@ -3,6 +3,7 @@
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { useMemo, useState } from "react"
 import Image from "next/image"
+import { guardImageSrcOrPlaceholder } from "@/lib/helpers/image-src-guard"
 import type { CategoryImage } from "@/lib/category-images"
 
 interface GridCategory {
@@ -61,7 +62,7 @@ function CategoryTile({
           </div>
         ) : (
           <Image
-            src={imageSrc}
+            src={guardImageSrcOrPlaceholder(imageSrc)}
             alt={imageAlt}
             fill
             className="object-cover transition duration-300 group-hover:scale-105"

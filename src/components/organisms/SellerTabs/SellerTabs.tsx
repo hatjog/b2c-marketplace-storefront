@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 
 import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { SellerReviewTab } from '@/components/cells';
 import { TabsContent, TabsList } from '@/components/molecules';
@@ -193,7 +194,7 @@ export const SellerTabs = async ({
                   className="relative aspect-[4/3] overflow-hidden rounded-[var(--bb-radius-card)] border border-[var(--bb-border-soft)] bg-[var(--bb-surface-muted)]"
                 >
                   <Image
-                    src={item.url}
+                    src={guardImageSrcOrPlaceholder(item.url)}
                     alt={item.alt ?? sellerT('gallery_alt', { name: seller.name })}
                     fill
                     sizes="(max-width: 768px) 50vw, 33vw"
