@@ -29,6 +29,8 @@ export interface CartItem {
   imageUrl?: string;
   quantity: number;
   unitPrice: number;
+  /** Pozycja optymistyczna (jeszcze nie w API) — akcje wyłączone (DW-15-192). */
+  pending?: boolean;
 }
 
 export interface Discount {
@@ -213,8 +215,10 @@ export function MiniCartDrawer({
                   <button
                     type="button"
                     onClick={() => onRemoveItem?.(item.id)}
+                    disabled={item.pending}
+                    aria-disabled={item.pending || undefined}
                     aria-label={t('remove')}
-                    className="self-start text-xs text-[var(--text-secondary)] underline hover:text-[var(--text-primary)]"
+                    className="self-start text-xs text-[var(--text-secondary)] underline hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
                     data-testid={`mini-cart-remove-${item.id}`}
                   >
                     {t('remove')}

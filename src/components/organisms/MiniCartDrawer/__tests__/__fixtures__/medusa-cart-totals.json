@@ -1,0 +1,257 @@
+{
+ "_provenance": {
+  "source": "@medusajs/utils 2.14.2 decorateCartTotals (GP/backend/node_modules)",
+  "generator": "generate-medusa-cart-totals.cjs",
+  "note": "tax_inclusive = rynek brutto (bonbeauty is_tax_inclusive: true); tax_exclusive_with_address = rynek netto z tax_lines (R-4)"
+ },
+ "carts": {
+  "tax_inclusive_qty1": {
+   "id": "cart_01STORY64",
+   "currency_code": "pln",
+   "items": [
+    {
+     "id": "cali_01STORY64",
+     "product_title": "Voucher SPA",
+     "variant_id": "variant_01STORY64",
+     "variant": {
+      "id": "variant_01STORY64"
+     },
+     "quantity": 1,
+     "unit_price": 12300,
+     "is_tax_inclusive": true,
+     "tax_lines": [
+      {
+       "rate": 23,
+       "code": "PL23",
+       "total": 2300,
+       "subtotal": 2300
+      }
+     ],
+     "adjustments": [],
+     "subtotal": 10000,
+     "total": 12300,
+     "original_subtotal": 10000,
+     "original_total": 12300,
+     "discount_subtotal": 0,
+     "discount_tax_total": 0,
+     "discount_total": 0,
+     "tax_total": 2300,
+     "original_tax_total": 2300
+    }
+   ],
+   "shipping_methods": [],
+   "total": 12300,
+   "subtotal": 10000,
+   "tax_total": 2300,
+   "discount_total": 0,
+   "discount_subtotal": 0,
+   "discount_tax_total": 0,
+   "credit_line_total": 0,
+   "credit_line_subtotal": 0,
+   "credit_line_tax_total": 0,
+   "original_total": 12300,
+   "original_subtotal": 10000,
+   "original_tax_total": 2300,
+   "item_total": 12300,
+   "item_subtotal": 10000,
+   "item_tax_total": 2300,
+   "item_discount_total": 0,
+   "original_item_total": 12300,
+   "original_item_subtotal": 10000,
+   "original_item_tax_total": 2300,
+   "shipping_total": 0,
+   "shipping_subtotal": 0,
+   "shipping_tax_total": 0,
+   "shipping_discount_total": 0,
+   "original_shipping_tax_total": 0,
+   "original_shipping_subtotal": 0,
+   "original_shipping_total": 0
+  },
+  "tax_inclusive_qty2": {
+   "id": "cart_01STORY64",
+   "currency_code": "pln",
+   "items": [
+    {
+     "id": "cali_01STORY64",
+     "product_title": "Voucher SPA",
+     "variant_id": "variant_01STORY64",
+     "variant": {
+      "id": "variant_01STORY64"
+     },
+     "quantity": 2,
+     "unit_price": 12300,
+     "is_tax_inclusive": true,
+     "tax_lines": [
+      {
+       "rate": 23,
+       "code": "PL23",
+       "total": 4600,
+       "subtotal": 4600
+      }
+     ],
+     "adjustments": [],
+     "subtotal": 20000,
+     "total": 24600,
+     "original_subtotal": 20000,
+     "original_total": 24600,
+     "discount_subtotal": 0,
+     "discount_tax_total": 0,
+     "discount_total": 0,
+     "tax_total": 4600,
+     "original_tax_total": 4600
+    }
+   ],
+   "shipping_methods": [],
+   "total": 24600,
+   "subtotal": 20000,
+   "tax_total": 4600,
+   "discount_total": 0,
+   "discount_subtotal": 0,
+   "discount_tax_total": 0,
+   "credit_line_total": 0,
+   "credit_line_subtotal": 0,
+   "credit_line_tax_total": 0,
+   "original_total": 24600,
+   "original_subtotal": 20000,
+   "original_tax_total": 4600,
+   "item_total": 24600,
+   "item_subtotal": 20000,
+   "item_tax_total": 4600,
+   "item_discount_total": 0,
+   "original_item_total": 24600,
+   "original_item_subtotal": 20000,
+   "original_item_tax_total": 4600,
+   "shipping_total": 0,
+   "shipping_subtotal": 0,
+   "shipping_tax_total": 0,
+   "shipping_discount_total": 0,
+   "original_shipping_tax_total": 0,
+   "original_shipping_subtotal": 0,
+   "original_shipping_total": 0
+  },
+  "tax_exclusive_with_address_qty1": {
+   "id": "cart_01STORY64",
+   "currency_code": "pln",
+   "items": [
+    {
+     "id": "cali_01STORY64",
+     "product_title": "Voucher SPA",
+     "variant_id": "variant_01STORY64",
+     "variant": {
+      "id": "variant_01STORY64"
+     },
+     "quantity": 1,
+     "unit_price": 10000,
+     "is_tax_inclusive": false,
+     "tax_lines": [
+      {
+       "rate": 23,
+       "code": "PL23",
+       "total": 2300,
+       "subtotal": 2300
+      }
+     ],
+     "adjustments": [],
+     "subtotal": 10000,
+     "total": 12300,
+     "original_subtotal": 10000,
+     "original_total": 12300,
+     "discount_subtotal": 0,
+     "discount_tax_total": 0,
+     "discount_total": 0,
+     "tax_total": 2300,
+     "original_tax_total": 2300
+    }
+   ],
+   "shipping_methods": [],
+   "total": 12300,
+   "subtotal": 10000,
+   "tax_total": 2300,
+   "discount_total": 0,
+   "discount_subtotal": 0,
+   "discount_tax_total": 0,
+   "credit_line_total": 0,
+   "credit_line_subtotal": 0,
+   "credit_line_tax_total": 0,
+   "original_total": 12300,
+   "original_subtotal": 10000,
+   "original_tax_total": 2300,
+   "item_total": 12300,
+   "item_subtotal": 10000,
+   "item_tax_total": 2300,
+   "item_discount_total": 0,
+   "original_item_total": 12300,
+   "original_item_subtotal": 10000,
+   "original_item_tax_total": 2300,
+   "shipping_total": 0,
+   "shipping_subtotal": 0,
+   "shipping_tax_total": 0,
+   "shipping_discount_total": 0,
+   "original_shipping_tax_total": 0,
+   "original_shipping_subtotal": 0,
+   "original_shipping_total": 0
+  },
+  "tax_exclusive_with_address_qty2": {
+   "id": "cart_01STORY64",
+   "currency_code": "pln",
+   "items": [
+    {
+     "id": "cali_01STORY64",
+     "product_title": "Voucher SPA",
+     "variant_id": "variant_01STORY64",
+     "variant": {
+      "id": "variant_01STORY64"
+     },
+     "quantity": 2,
+     "unit_price": 10000,
+     "is_tax_inclusive": false,
+     "tax_lines": [
+      {
+       "rate": 23,
+       "code": "PL23",
+       "total": 4600,
+       "subtotal": 4600
+      }
+     ],
+     "adjustments": [],
+     "subtotal": 20000,
+     "total": 24600,
+     "original_subtotal": 20000,
+     "original_total": 24600,
+     "discount_subtotal": 0,
+     "discount_tax_total": 0,
+     "discount_total": 0,
+     "tax_total": 4600,
+     "original_tax_total": 4600
+    }
+   ],
+   "shipping_methods": [],
+   "total": 24600,
+   "subtotal": 20000,
+   "tax_total": 4600,
+   "discount_total": 0,
+   "discount_subtotal": 0,
+   "discount_tax_total": 0,
+   "credit_line_total": 0,
+   "credit_line_subtotal": 0,
+   "credit_line_tax_total": 0,
+   "original_total": 24600,
+   "original_subtotal": 20000,
+   "original_tax_total": 4600,
+   "item_total": 24600,
+   "item_subtotal": 20000,
+   "item_tax_total": 4600,
+   "item_discount_total": 0,
+   "original_item_total": 24600,
+   "original_item_subtotal": 20000,
+   "original_item_tax_total": 4600,
+   "shipping_total": 0,
+   "shipping_subtotal": 0,
+   "shipping_tax_total": 0,
+   "shipping_discount_total": 0,
+   "original_shipping_tax_total": 0,
+   "original_shipping_subtotal": 0,
+   "original_shipping_total": 0
+  }
+ }
+}

@@ -8,7 +8,12 @@ import {
 } from '@/lib/data/cart';
 import type { EntitlementLineItemMetadata } from '@/lib/voucher/entitlement-metadata';
 import type { AddToCartOutcome } from '@/lib/voucher/voucher-line-quantity';
-import type { Cart, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
+import { applyOptimisticAdd } from '@/lib/helpers/cart-state';
+import {
+  isOptimisticLineItemId,
+  OptimisticLineItemMutationError
+} from '@/lib/helpers/optimistic-line-item';
+import type { Cart, CartState, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
 
 import { CartContext, type CartPurchaseMode } from './context';
 
@@ -17,7 +22,7 @@ interface CartProviderProps extends PropsWithChildren {
 }
 
 export function CartProvider({ cart, children }: CartProviderProps) {
-  const [cartState, setCartState] = useState(cart);
+  const [cartState, setCartState] = useState<CartState | null>(cart);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [isUpdatingItem, setIsUpdatingItem] = useState(false);
@@ -61,57 +66,16 @@ export function CartProvider({ cart, children }: CartProviderProps) {
   }, []);
 
   function handleAddToCart(newItem: StoreCartLineItemOptimisticUpdate, currency_code: string) {
-    setCartState(prev => {
-      const currentItems = prev?.items || [];
-      const isNewItemInCart = currentItems.find(
-        ({ variant_id }) => variant_id === newItem.variant_id
-      );
-
-      if (isNewItemInCart) {
-        const updatedItems = currentItems.map(currentItem => {
-          if (currentItem.variant_id !== newItem.variant_id) {
-            return currentItem;
-          }
-
-          const newQuantity = currentItem.quantity + (newItem?.quantity || 0);
-          return {
-            ...currentItem,
-            quantity: newQuantity,
-            subtotal: newQuantity * (newItem?.subtotal || 0),
-            total: newQuantity * (newItem?.total || 0),
-            tax_total: newQuantity * (newItem?.tax_total || 0)
-          };
-        }) as StoreCartLineItemOptimisticUpdate[];
-
-        const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
-
-        return {
-          ...prev,
-          items: updatedItems,
-          item_subtotal,
-          total,
-          tax_total,
-          currency_code
-        } as Cart;
-      }
-
-      const updatedItems = [...currentItems, newItem] as StoreCartLineItemOptimisticUpdate[];
-
-      const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
-
-      return {
-        ...prev,
-        items: updatedItems,
-        item_subtotal,
-        total,
-        tax_total,
-        currency_code
-      } as Cart;
-    });
+    setCartState(prev => applyOptimisticAdd(prev, newItem, currency_code));
   }
 
   const updateCartItem = async (lineId: string, quantity: number) => {
     if (!cartState?.items) return;
+    // DW-15-192: pozycja optymistyczna nie istnieje w backendzie — jawny błąd
+    // (wołający pokazuje toast), zamiast połkniętego 4xx i „cofającego się” wiersza.
+    if (isOptimisticLineItemId(lineId)) {
+      throw new OptimisticLineItemMutationError(lineId, 'update');
+    }
 
     setIsUpdatingItem(true);
     setIsUpdating(true);
@@ -190,6 +154,10 @@ export function CartProvider({ cart, children }: CartProviderProps) {
 
   const removeCartItem = async (lineId: string) => {
     if (!cartState?.items) return;
+    // DW-15-192: patrz `updateCartItem`.
+    if (isOptimisticLineItemId(lineId)) {
+      throw new OptimisticLineItemMutationError(lineId, 'delete');
+    }
 
     setIsRemovingItem(true);
     setIsUpdating(true);
@@ -212,17 +180,6 @@ export function CartProvider({ cart, children }: CartProviderProps) {
       setIsUpdating(false);
     }
   };
-
-  function getItemsSummaryValues(items: StoreCartLineItemOptimisticUpdate[]) {
-    return items.reduce(
-      (acc, item) => ({
-        item_subtotal: (acc.item_subtotal || 0) + (item.subtotal || 0),
-        total: (acc.total || 0) + (item.total || 0),
-        tax_total: (acc.tax_total || 0) + (item.tax_total || 0)
-      }),
-      { item_subtotal: 0, total: 0, tax_total: 0 }
-    );
-  }
 
   return (
     <CartContext.Provider
