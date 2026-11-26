@@ -8,11 +8,12 @@ import {
 } from '@/lib/data/cart';
 import type { EntitlementLineItemMetadata } from '@/lib/voucher/entitlement-metadata';
 import type { AddToCartOutcome } from '@/lib/voucher/voucher-line-quantity';
+import { applyOptimisticAdd } from '@/lib/helpers/cart-state';
 import {
   isOptimisticLineItemId,
   OptimisticLineItemMutationError
 } from '@/lib/helpers/optimistic-line-item';
-import type { Cart, CartState, CartStateLineItem, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
+import type { Cart, CartState, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
 
 import { CartContext, type CartPurchaseMode } from './context';
 
@@ -65,59 +66,7 @@ export function CartProvider({ cart, children }: CartProviderProps) {
   }, []);
 
   function handleAddToCart(newItem: StoreCartLineItemOptimisticUpdate, currency_code: string) {
-    setCartState(prev => {
-      // DW-15-196: bez koszyka nie ma czego aktualizować optymistycznie — nie
-      // budujemy „koszyka” z samej pozycji rzutem `as Cart`. Prawdziwy stan
-      // przyjdzie z `refreshCart()` po `addToCart`.
-      if (!prev) {
-        return prev;
-      }
-      const currentItems: CartStateLineItem[] = prev.items || [];
-      const isNewItemInCart = currentItems.find(
-        ({ variant_id }) => variant_id === newItem.variant_id
-      );
-
-      if (isNewItemInCart) {
-        const updatedItems = currentItems.map((currentItem): CartStateLineItem => {
-          if (currentItem.variant_id !== newItem.variant_id) {
-            return currentItem;
-          }
-
-          const newQuantity = (currentItem.quantity ?? 0) + (newItem?.quantity || 0);
-          return {
-            ...currentItem,
-            quantity: newQuantity,
-            subtotal: newQuantity * (newItem?.subtotal || 0),
-            total: newQuantity * (newItem?.total || 0),
-            tax_total: newQuantity * (newItem?.tax_total || 0)
-          };
-        });
-
-        const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
-
-        return {
-          ...prev,
-          items: updatedItems,
-          item_subtotal,
-          total,
-          tax_total,
-          currency_code
-        };
-      }
-
-      const updatedItems: CartStateLineItem[] = [...currentItems, newItem];
-
-      const { item_subtotal, total, tax_total } = getItemsSummaryValues(updatedItems);
-
-      return {
-        ...prev,
-        items: updatedItems,
-        item_subtotal,
-        total,
-        tax_total,
-        currency_code
-      };
-    });
+    setCartState(prev => applyOptimisticAdd(prev, newItem, currency_code));
   }
 
   const updateCartItem = async (lineId: string, quantity: number) => {
@@ -231,17 +180,6 @@ export function CartProvider({ cart, children }: CartProviderProps) {
       setIsUpdating(false);
     }
   };
-
-  function getItemsSummaryValues(items: CartStateLineItem[]) {
-    return items.reduce(
-      (acc, item) => ({
-        item_subtotal: (acc.item_subtotal || 0) + (item.subtotal || 0),
-        total: (acc.total || 0) + (item.total || 0),
-        tax_total: (acc.tax_total || 0) + (item.tax_total || 0)
-      }),
-      { item_subtotal: 0, total: 0, tax_total: 0 }
-    );
-  }
 
   return (
     <CartContext.Provider

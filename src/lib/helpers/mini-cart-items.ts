@@ -21,23 +21,44 @@ export function toMajor(amount: number | null | undefined): number {
   return amount / 100;
 }
 
-/** Brutto ceny jednostkowej w jednostkach minor. */
-export function grossUnitPriceMinor(item: CartStateLineItem): number {
-  if (typeof item.unit_price === 'number') {
-    return item.unit_price;
-  }
+/**
+ * Brutto pozycji (przed rabatem) w jednostkach minor.
+ *
+ * Review 6.4 (R-1, R-2, R-4): `subtotal` pozycji z API jest NETTO także na rynku
+ * z cenami brutto (`is_tax_inclusive`, `@medusajs/utils` totals/line-item), a
+ * `unit_price` na rynku netto z adresem (tax_lines) też jest NETTO. Jedynym
+ * brutto po obu stronach `refreshCart()` jest `original_total` pozycji.
+ * Pozycja optymistyczna nie ma `original_total` — jej brutto to `total`.
+ */
+export function grossLineTotalMinor(item: CartStateLineItem): number {
   const quantity = item.quantity ?? 0;
   if (quantity <= 0) {
     return 0;
   }
+  if (typeof item.original_total === 'number' && item.original_total > 0) {
+    return item.original_total;
+  }
+  if (typeof item.unit_price === 'number') {
+    return item.unit_price * quantity;
+  }
+  return grossUnitPriceMinor(item) * quantity;
+}
+
+/** Brutto ceny jednostkowej w jednostkach minor. */
+export function grossUnitPriceMinor(item: CartStateLineItem): number {
+  const quantity = item.quantity ?? 0;
+  if (quantity <= 0) {
+    return 0;
+  }
+  if (
+    (typeof item.original_total === 'number' && item.original_total > 0) ||
+    typeof item.unit_price === 'number'
+  ) {
+    return grossLineTotalMinor(item) / quantity;
+  }
   // Brak `unit_price` = pozycja optymistyczna: brutto to `total`, nie `subtotal`.
   const gross = item.total ?? item.subtotal;
   return typeof gross === 'number' ? gross / quantity : 0;
-}
-
-/** Brutto pozycji (cena jednostkowa × ilość) w jednostkach minor. */
-export function grossLineTotalMinor(item: CartStateLineItem): number {
-  return grossUnitPriceMinor(item) * (item.quantity ?? 0);
 }
 
 export function mapMiniCartItems(cart: CartState | null, fallbackName: string): MiniCartItem[] {
@@ -54,14 +75,13 @@ export function mapMiniCartItems(cart: CartState | null, fallbackName: string): 
 }
 
 /**
- * Suma mini-carta w jednostkach minor. Poza oknem optymistycznym to wartość z
- * API (`item_subtotal`, ta sama co po `refreshCart()`); w oknie optymistycznym
- * `item_subtotal` jest sumą NETTO z PDP, więc liczymy brutto z pozycji.
+ * Suma mini-carta (brutto) w jednostkach minor — zawsze Σ brutto pozycji.
+ *
+ * Review 6.4 (R-1, R-2): `cart.item_subtotal` z API jest NETTO (rynek brutto
+ * bonbeauty i rynek netto z adresem), a okna optymistycznego nie da się
+ * rozpoznać po id — ponowne dodanie wariantu zachowuje prawdziwe id. Liczymy
+ * więc tę samą funkcją przed i po `refreshCart()`.
  */
 export function miniCartSubtotalMinor(cart: CartState | null): number {
-  const items = cart?.items ?? [];
-  if (!items.some(item => isOptimisticLineItemId(item.id))) {
-    return cart?.item_subtotal ?? 0;
-  }
-  return filterValidCartItems(items).reduce((sum, item) => sum + grossLineTotalMinor(item), 0);
+  return filterValidCartItems(cart?.items).reduce((sum, item) => sum + grossLineTotalMinor(item), 0);
 }
