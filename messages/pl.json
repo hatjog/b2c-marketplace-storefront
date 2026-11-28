@@ -2002,7 +2002,7 @@
   "payment_status": {
     "return_authentication_abandoned": {
       "label": "Uwierzytelnienie nie zostało ukończone",
-      "body": "Nie potwierdziliśmy płatności — uwierzytelnienie w banku zostało przerwane lub odrzucone. Nie pobraliśmy żadnych środków. Wróć do koszyka i spróbuj zapłacić ponownie.",
+      "body": "Nie potwierdziliśmy płatności — uwierzytelnienie w banku zostało przerwane lub odrzucone. Wróć do koszyka i spróbuj zapłacić ponownie.",
       "cta": "Wróć do koszyka"
     },
     "return_pending_confirmation": {
@@ -2026,9 +2026,53 @@
       "cta": "Wróć do koszyka"
     },
     "return_charge": {
-      "charged": "Pieniądze zostały pobrane (albo zablokowane) przez bank. Nie płać ponownie — zamówienie dokończymy na podstawie tej płatności.",
+      "charged": "Pieniądze zostały pobrane (albo zablokowane) przez bank. Nie płać ponownie — kończymy tworzenie zamówienia na podstawie tej płatności. Jeśli zamówienie się nie pojawi, skontaktuj się z obsługą.",
       "not_charged": "Pieniądze nie zostały pobrane. Możesz bezpiecznie spróbować ponownie.",
       "unknown": "Nie wiemy jeszcze, czy pieniądze zostały pobrane. Nie płać ponownie — odśwież tę stronę za chwilę."
+    },
+    "return_row_success": {
+      "label": "Zamówienie przyjęte",
+      "body": "Płatność potwierdzona, wszystkie zamówienia z tego zakupu zostały utworzone.",
+      "next_step": "Nic więcej nie musisz robić — potwierdzenie wyślemy mailem.",
+      "cta": "Zobacz zamówienia"
+    },
+    "return_row_not_charged": {
+      "label": "Płatność nie została zrealizowana",
+      "body": "Płatność nie została zrealizowana, środki nie zostały pobrane.",
+      "next_step": "Możesz ponowić płatność — nie zostaniesz obciążona dwa razy.",
+      "cta": "Ponów płatność"
+    },
+    "return_row_charged_without_order": {
+      "label": "Płatność przyjęta — kończymy tworzenie zamówienia",
+      "body": "Bank przyjął Twoją płatność. Kończymy tworzenie zamówienia na jej podstawie. Nie płać ponownie.",
+      "next_step": "Zamówienie domkniemy automatycznie. Jeśli nie pojawi się wkrótce, skontaktuj się z obsługą — płatność jest zapisana.",
+      "cta": "Skontaktuj się z obsługą"
+    },
+    "return_row_unfinished": {
+      "label": "Płatność niedokończona",
+      "body": "Płatność nie została dokończona.",
+      "next_step": "Dokończ albo ponów płatność — nie zostaniesz obciążona dwa razy.",
+      "cta": "Wróć do koszyka"
+    },
+    "return_row_never_started": {
+      "label": "Płatność nie została rozpoczęta",
+      "body": "Dla tego koszyka nie rozpoczęto jeszcze żadnej płatności, więc nic nie zostało pobrane.",
+      "next_step": "Wróć do koszyka, aby rozpocząć płatność.",
+      "cta": "Wróć do koszyka"
+    },
+    "return_buyer_mail": {
+      "queued": "Wiadomość e-mail z informacją o płatności jest w kolejce do wysłania.",
+      "sent": "Wysłaliśmy Ci wiadomość e-mail z informacją o płatności.",
+      "deferred": "Wiadomość e-mail z informacją o płatności nie została jeszcze wysłana — ten ekran jest aktualnym potwierdzeniem."
+    },
+    "return_reinit_refused": {
+      "label": "Płatność jest już w toku",
+      "body": "Ta płatność została już pobrana albo jest przetwarzana, więc nie rozpoczniemy nowej — nie zostaniesz obciążona dwa razy. Sprawdź status płatności.",
+      "cta": "Sprawdź status płatności"
+    },
+    "return_no_payment_collection": {
+      "label": "Brak płatności do sprawdzenia",
+      "body": "Ten koszyk nie ma żadnej płatności do potwierdzenia. Wróć do koszyka, aby rozpocząć płatność."
     },
     "page_title": "Status płatności",
     "page_description": "Sprawdź status swojej płatności.",

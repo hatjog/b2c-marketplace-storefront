@@ -59,6 +59,7 @@ import {
   type PaymentReturnIdentifier
 } from '@/lib/checkout/payment-return-identifier';
 import {
+  type BuyerMailDispatch,
   decidePaymentReturnState,
   type PaymentChargeFact,
   type PaymentReturnLifecycle,
@@ -73,7 +74,7 @@ import {
   type StripePaymentIntentBinding,
   completeOrderAfterStripePayment,
   getCompletedPurchaseForCart,
-  getPaymentChargeForCart,
+  getPaymentChargeReadForCart,
   type CompletedPurchaseRead
 } from './cart';
 import {
@@ -217,10 +218,15 @@ export type PaymentReturnResolution = {
    * nie jest `success`.
    */
   lifecycle: PaymentReturnLifecycle;
+  /**
+   * Story 6.1 (AA-10): stan wiersza dyspozycji maila do kupującej, czytany z
+   * tego samego odczytu co `charge`. `null` ⇒ strona nie deklaruje wysyłki.
+   */
+  buyerMail?: BuyerMailDispatch | null;
 };
 
 /** Rozstrzygnięcie przed policzeniem cyklu życia (wewnętrzne). */
-type ResolvedReturnState = Omit<PaymentReturnResolution, 'lifecycle'>;
+type ResolvedReturnState = Omit<PaymentReturnResolution, 'lifecycle' | 'charge' | 'buyerMail'>;
 
 function buildCompletionRedirect(
   locale: string,
@@ -249,9 +255,11 @@ export async function resolvePaymentReturn(
   locale: string
 ): Promise<PaymentReturnResolution> {
   const resolution = await resolvePaymentReturnState(rawIdentifier, searchParams, locale);
+  const chargeRead = await readChargeFactFor(resolution);
   return {
     ...resolution,
-    charge: await readChargeFactFor(resolution),
+    charge: chargeRead?.charge ?? null,
+    buyerMail: chargeRead?.buyerMail ?? null,
     lifecycle: paymentReturnLifecycle(resolution.result, resolution.params)
   };
 }
@@ -264,7 +272,7 @@ export async function resolvePaymentReturn(
  */
 async function readChargeFactFor(
   resolution: ResolvedReturnState
-): Promise<PaymentChargeFact | null> {
+): Promise<{ charge: PaymentChargeFact; buyerMail: BuyerMailDispatch | null } | null> {
   const { identifier, result, completionRedirect } = resolution;
   if (
     identifier.kind !== 'cart' ||
@@ -284,10 +292,10 @@ async function readChargeFactFor(
     if (!(await provesCartOwnership(identifier.value))) {
       return null;
     }
-    return await getPaymentChargeForCart(identifier.value);
+    return await getPaymentChargeReadForCart(identifier.value);
   } catch (error) {
     console.warn(`[payment-return] charge read threw cart=${identifier.value}`, error);
-    return 'unknown';
+    return { charge: 'unknown', buyerMail: null };
   }
 }
 

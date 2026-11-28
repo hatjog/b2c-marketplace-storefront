@@ -2002,7 +2002,7 @@
   "payment_status": {
     "return_authentication_abandoned": {
       "label": "Authentication was not completed",
-      "body": "We did not confirm the payment — bank authentication was interrupted or declined. No funds were taken. Go back to your cart and try paying again.",
+      "body": "We did not confirm the payment — bank authentication was interrupted or declined. Go back to your cart and try paying again.",
       "cta": "Back to cart"
     },
     "return_pending_confirmation": {
@@ -2026,9 +2026,53 @@
       "cta": "Back to cart"
     },
     "return_charge": {
-      "charged": "Your money was taken (or held) by the bank. Do not pay again — we will complete the order from this payment.",
+      "charged": "Your money was taken (or held) by the bank. Do not pay again — we are finishing creating your order from this payment. If the order does not appear, contact customer support.",
       "not_charged": "Your money was not taken. You can safely try again.",
       "unknown": "We do not know yet whether your money was taken. Do not pay again — refresh this page in a moment."
+    },
+    "return_row_success": {
+      "label": "Order accepted",
+      "body": "Payment confirmed and every order of this purchase has been created.",
+      "next_step": "Nothing else to do — we will send the confirmation by email.",
+      "cta": "View orders"
+    },
+    "return_row_not_charged": {
+      "label": "The payment was not completed",
+      "body": "The payment was not completed and no funds were taken.",
+      "next_step": "You can retry the payment — you will not be charged twice.",
+      "cta": "Retry payment"
+    },
+    "return_row_charged_without_order": {
+      "label": "Payment received — we are finishing your order",
+      "body": "Your bank accepted the payment. We are finishing creating your order from it. Do not pay again.",
+      "next_step": "We will complete the order automatically. If it does not appear soon, contact customer support — your payment is recorded.",
+      "cta": "Contact customer support"
+    },
+    "return_row_unfinished": {
+      "label": "Payment not finished",
+      "body": "The payment was not finished.",
+      "next_step": "Finish or retry the payment — you will not be charged twice.",
+      "cta": "Back to cart"
+    },
+    "return_row_never_started": {
+      "label": "Payment was not started",
+      "body": "No payment has been started for this cart yet, so nothing was taken.",
+      "next_step": "Go back to your cart to start the payment.",
+      "cta": "Back to cart"
+    },
+    "return_buyer_mail": {
+      "queued": "An email about this payment is queued for sending.",
+      "sent": "We have sent you an email about this payment.",
+      "deferred": "The email about this payment has not been sent yet — this screen is the current confirmation."
+    },
+    "return_reinit_refused": {
+      "label": "A payment is already in progress",
+      "body": "This payment has already been taken or is being processed, so we will not start a new one — you will not be charged twice. Check the payment status.",
+      "cta": "Check payment status"
+    },
+    "return_no_payment_collection": {
+      "label": "No payment to check",
+      "body": "This cart has no payment to confirm. Go back to your cart to start the payment."
     },
     "page_title": "Payment status",
     "page_description": "Check the status of your payment.",

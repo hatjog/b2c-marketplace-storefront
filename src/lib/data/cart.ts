@@ -1333,6 +1333,12 @@ export async function completeOrderAfterStripePayment(cartId?: string) {
     if (refusalType === 'payment_not_terminal' || refusalType === 'completion_in_progress') {
       return { ok: false, error: { code: refusalType } };
     }
+    // Story 6.1 (DW-15-390 E8-X-2): `503 completion_fence_saturated` to
+    // przejściowy brak pojemności blokady — stan „domknięcie w toku” z
+    // ponowieniem, NIE terminalne `no_order_id`.
+    if (refusalType === 'completion_fence_saturated') {
+      return { ok: false, error: { code: 'completion_in_progress' as const } };
+    }
     if (refusalType === 'psp_status_unavailable' || refusalType === 'psp_authority_unavailable') {
       return { ok: false, error: { code: 'psp_unavailable' as const } };
     }
@@ -1549,6 +1555,18 @@ export async function listCartOptions() {
 export async function getPaymentChargeForCart(
   cartId: string
 ): Promise<'charged' | 'not_charged' | 'unknown'> {
+  return (await getPaymentChargeReadForCart(cartId)).charge;
+}
+
+/**
+ * Story 6.1 (AA-10): ten sam odczyt `payment-charge` niesie wiersz dyspozycji
+ * maila do kupującej (`buyer_mail.dispatch`). Brak/nieznany ⇒ `null` — strona
+ * wtedy nie deklaruje wysyłki.
+ */
+export async function getPaymentChargeReadForCart(cartId: string): Promise<{
+  charge: 'charged' | 'not_charged' | 'unknown';
+  buyerMail: 'queued' | 'sent' | 'deferred' | null;
+}> {
   try {
     const res = await fetchQuery(`/store/carts/${cartId}/payment-charge`, {
       method: 'GET',
@@ -1556,12 +1574,18 @@ export async function getPaymentChargeForCart(
     });
     if (!res?.ok) {
       console.warn(`[payment-return] charge read failed cart=${cartId} status=${res?.status}`);
-      return 'unknown';
+      return { charge: 'unknown', buyerMail: null };
     }
     const charge = (res.data as { charge?: unknown } | null)?.charge;
-    return charge === 'charged' || charge === 'not_charged' ? charge : 'unknown';
+    const dispatch = (res.data as { buyer_mail?: { dispatch?: unknown } } | null)?.buyer_mail
+      ?.dispatch;
+    return {
+      charge: charge === 'charged' || charge === 'not_charged' ? charge : 'unknown',
+      buyerMail:
+        dispatch === 'queued' || dispatch === 'sent' || dispatch === 'deferred' ? dispatch : null
+    };
   } catch (error) {
     console.warn(`[payment-return] charge read failed cart=${cartId}`, error);
-    return 'unknown';
+    return { charge: 'unknown', buyerMail: null };
   }
 }

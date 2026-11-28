@@ -198,8 +198,9 @@ export function paymentReturnStateKey(state: PaymentReturnState['state']): strin
  *  - `success`        — zakup potwierdzony (`confirmed`);
  *  - `never_started`  — brak JAKIEGOKOLWIEK śladu płatności w powrocie
  *                       (bez `payment_intent`, bez `redirect_status`) i brak
- *                       podjętego domknięcia: `pending_confirmation/awaiting_psp`
- *                       albo identyfikator spoza dziedziny bez parametrów;
+ *                       podjętego domknięcia: wyłącznie
+ *                       `pending_confirmation/awaiting_psp` (identyfikator spoza
+ *                       dziedziny jest `interrupted` — Story 6.1, DW-15-352 p.4);
  *  - `interrupted`    — każdy inny stan: powrót się zaczął i urwał.
  *
  * Przerwany NIGDY nie jest `success`: sukces wymaga stanu `confirmed`.
@@ -237,4 +238,140 @@ export function parsePaymentChargeFact(raw: unknown): PaymentChargeFact {
 /** Klucz i18n komunikatu o pobraniu — namespace `payment_status`. */
 export function paymentChargeMessageKey(charge: PaymentChargeFact): string {
   return `return_charge.${charge}`;
+}
+
+/**
+ * v1.17.0 Story 6.1 (FR-16 T1, AD-67, AA-10, DW-15-390) — ZAMKNIĘTA tabela
+ * stanów powrotu. Każdy wynik resolvera (stan × fakt pobrania × cykl życia)
+ * trafia do DOKŁADNIE jednego wiersza; wiersz niesie klucz komunikatu, dalszy
+ * krok i kanał. Lustro backendu: `GP/backend/packages/api/src/lib/payment/
+ * payment-return-state-table.ts` (klucz treści maila == klucz wiersza strony);
+ * parytet pilnuje bramka `closed-state-tables-parity`.
+ *
+ * Reguła nadrzędna: fakt `charged` NIGDY nie trafia do wiersza mówiącego
+ * „nie pobraliśmy” — porażka completion po obciążeniu to „pobranie bez
+ * zamówienia” (DW-15-390), a fakt `unknown` nigdy nie jest „nie pobrano”.
+ */
+export const PAYMENT_RETURN_ROWS = [
+  'success',
+  'not_charged',
+  'charged_without_order',
+  'unfinished',
+  'never_started'
+] as const;
+
+export type PaymentReturnRow = (typeof PAYMENT_RETURN_ROWS)[number];
+
+export type PaymentReturnNextStep =
+  | 'none'
+  | 'retry_without_second_charge'
+  | 'recovery_auto_close_and_support'
+  | 'finish_or_retry_without_second_charge'
+  | 'start_checkout';
+
+export type PaymentReturnChannel = 'screen' | 'confirmation_mail' | 'buyer_mail';
+
+export type PaymentReturnTableRow = {
+  /** Klucz w namespace `payment_status` (pola label/body/next_step/cta). */
+  message_key: string;
+  next_step: PaymentReturnNextStep;
+  channels: readonly PaymentReturnChannel[];
+};
+
+export const PAYMENT_RETURN_STATE_TABLE: Record<PaymentReturnRow, PaymentReturnTableRow> = {
+  success: {
+    message_key: 'return_row_success',
+    next_step: 'none',
+    channels: ['screen', 'confirmation_mail']
+  },
+  not_charged: {
+    message_key: 'return_row_not_charged',
+    next_step: 'retry_without_second_charge',
+    channels: ['screen']
+  },
+  charged_without_order: {
+    message_key: 'return_row_charged_without_order',
+    next_step: 'recovery_auto_close_and_support',
+    channels: ['screen', 'buyer_mail']
+  },
+  unfinished: {
+    message_key: 'return_row_unfinished',
+    next_step: 'finish_or_retry_without_second_charge',
+    channels: ['screen']
+  },
+  never_started: {
+    message_key: 'return_row_never_started',
+    next_step: 'start_checkout',
+    channels: ['screen']
+  }
+};
+
+export function resolvePaymentReturnRow(
+  result: PaymentReturnState,
+  charge: PaymentChargeFact | null | undefined,
+  lifecycle: PaymentReturnLifecycle
+): PaymentReturnRow {
+  if (result.state === 'confirmed') return 'success';
+  // Pieniądze pobrane, zamówienia brak — niezależnie od gałęzi, która to
+  // rozstrzygnęła (completion bez zamówienia, completion_failed, recovery).
+  if (charge === 'charged') return 'charged_without_order';
+  if (lifecycle === 'never_started') return 'never_started';
+  // „Środki nie zostały pobrane” WYŁĄCZNIE z dowodem PSP (`not_charged`) i
+  // przy rozstrzygniętym porzuceniu/odrzuceniu 3DS.
+  if (charge === 'not_charged' && result.state === 'authentication_abandoned') {
+    return 'not_charged';
+  }
+  return 'unfinished';
+}
+
+/** AA-10: stan wiersza dyspozycji wysyłki maila do kupującej. */
+export type BuyerMailDispatch = 'queued' | 'sent' | 'deferred';
+
+export function parseBuyerMailDispatch(raw: unknown): BuyerMailDispatch | null {
+  const state = (raw as { buyer_mail?: { dispatch?: unknown } } | null | undefined)?.buyer_mail
+    ?.dispatch;
+  return state === 'queued' || state === 'sent' || state === 'deferred' ? state : null;
+}
+
+/**
+ * AA-10: klucz komunikatu o mailu — tylko dla wiersza z kanałem `buyer_mail`
+ * i tylko z odczytanej dyspozycji. Brak dyspozycji ⇒ `null`: strona NIE
+ * deklaruje wysyłki.
+ */
+export function buyerMailNoticeKey(
+  row: PaymentReturnRow,
+  dispatch: BuyerMailDispatch | null | undefined
+): string | null {
+  if (!PAYMENT_RETURN_STATE_TABLE[row].channels.includes('buyer_mail')) return null;
+  return dispatch ? `return_buyer_mail.${dispatch}` : null;
+}
+
+/**
+ * DW-15-346 p.3/p.2 — nazwane odmowy ponownej inicjalizacji płatności:
+ * `409 payment_intent_in_flight` (istniejąca intencja pobrana albo w toku) i
+ * powód `no_payment_collection`. Inny kod ⇒ `null` (ogólny błąd płatności).
+ */
+export function paymentReinitRefusalMessageKey(code: unknown): string | null {
+  if (code === 'payment_intent_in_flight') return 'return_reinit_refused.body';
+  if (code === 'no_payment_collection') return 'return_no_payment_collection.body';
+  return null;
+}
+
+/**
+ * Story 6.1 (DW-15-346 p.3): `medusaError` w `initiatePaymentSession` gubi
+ * kod odpowiedzi i zostawia tylko `message`. Odmowa backendu
+ * (`payment-session-reinit-guard.ts`, 409 `payment_intent_in_flight`) ma
+ * stały komunikat — rozpoznajemy go po prefiksie, nigdy nie pokazujemy go
+ * klientce surowo.
+ */
+export const PAYMENT_INTENT_IN_FLIGHT_MESSAGE_PREFIX =
+  'An existing payment is charged or in progress';
+
+export function reinitRefusalCodeFromError(err: unknown): string | null {
+  const code = (err as { code?: unknown; type?: unknown } | null | undefined)?.code;
+  if (code === 'payment_intent_in_flight' || code === 'no_payment_collection') return code;
+  const message = err instanceof Error ? err.message : '';
+  return message.startsWith(PAYMENT_INTENT_IN_FLIGHT_MESSAGE_PREFIX)
+    ? 'payment_intent_in_flight'
+    : null;
 }

@@ -27,7 +27,8 @@ vi.mock('@/lib/data/cart', () => ({
   getCompletedPurchaseForCart: (...args: unknown[]) => getCompletedPurchaseForCart(...args),
   cartHasStripePaymentIntent: async () => true,
   getStripePaymentIntentBinding: async () => 'bound',
-  getPaymentChargeForCart: async () => 'unknown'
+  getPaymentChargeForCart: async () => 'unknown',
+  getPaymentChargeReadForCart: async () => ({ charge: 'unknown', buyerMail: null })
 }));
 
 vi.mock('@/lib/data/cookies', () => ({

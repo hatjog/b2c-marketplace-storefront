@@ -2002,7 +2002,7 @@
   "payment_status": {
     "return_authentication_abandoned": {
       "label": "Authentifizierung wurde nicht abgeschlossen",
-      "body": "Wir konnten die Zahlung nicht bestätigen — die Authentifizierung bei der Bank wurde abgebrochen oder abgelehnt. Es wurde kein Betrag abgebucht. Kehren Sie zum Warenkorb zurück und versuchen Sie es erneut.",
+      "body": "Wir konnten die Zahlung nicht bestätigen — die Authentifizierung bei der Bank wurde abgebrochen oder abgelehnt. Kehren Sie zum Warenkorb zurück und versuchen Sie es erneut.",
       "cta": "Zurück zum Warenkorb"
     },
     "return_pending_confirmation": {
@@ -2026,9 +2026,53 @@
       "cta": "Zurück zum Warenkorb"
     },
     "return_charge": {
-      "charged": "Das Geld wurde von der Bank abgebucht (oder reserviert). Bitte nicht erneut bezahlen — wir schließen die Bestellung mit dieser Zahlung ab.",
+      "charged": "Das Geld wurde von der Bank abgebucht (oder reserviert). Bitte nicht erneut bezahlen — wir schließen die Erstellung der Bestellung mit dieser Zahlung ab. Wenn die Bestellung nicht erscheint, wende dich an den Kundenservice.",
       "not_charged": "Das Geld wurde nicht abgebucht. Du kannst es gefahrlos erneut versuchen.",
       "unknown": "Wir wissen noch nicht, ob das Geld abgebucht wurde. Bitte nicht erneut bezahlen — aktualisiere diese Seite gleich."
+    },
+    "return_row_success": {
+      "label": "Bestellung angenommen",
+      "body": "Zahlung bestätigt, alle Bestellungen dieses Kaufs wurden erstellt.",
+      "next_step": "Du musst nichts weiter tun — die Bestätigung senden wir per E-Mail.",
+      "cta": "Bestellungen ansehen"
+    },
+    "return_row_not_charged": {
+      "label": "Die Zahlung wurde nicht ausgeführt",
+      "body": "Die Zahlung wurde nicht ausgeführt, es wurde kein Geld abgebucht.",
+      "next_step": "Du kannst die Zahlung wiederholen — es wird nicht doppelt abgebucht.",
+      "cta": "Zahlung wiederholen"
+    },
+    "return_row_charged_without_order": {
+      "label": "Zahlung erhalten — wir schließen deine Bestellung ab",
+      "body": "Deine Bank hat die Zahlung angenommen. Wir schließen die Erstellung der Bestellung damit ab. Bitte nicht erneut bezahlen.",
+      "next_step": "Wir schließen die Bestellung automatisch ab. Wenn sie nicht bald erscheint, wende dich an den Kundenservice — deine Zahlung ist gespeichert.",
+      "cta": "Kundenservice kontaktieren"
+    },
+    "return_row_unfinished": {
+      "label": "Zahlung nicht abgeschlossen",
+      "body": "Die Zahlung wurde nicht abgeschlossen.",
+      "next_step": "Schließe die Zahlung ab oder wiederhole sie — es wird nicht doppelt abgebucht.",
+      "cta": "Zurück zum Warenkorb"
+    },
+    "return_row_never_started": {
+      "label": "Zahlung wurde nicht gestartet",
+      "body": "Für diesen Warenkorb wurde noch keine Zahlung gestartet, es wurde also nichts abgebucht.",
+      "next_step": "Kehre zum Warenkorb zurück, um die Zahlung zu starten.",
+      "cta": "Zurück zum Warenkorb"
+    },
+    "return_buyer_mail": {
+      "queued": "Eine E-Mail zu dieser Zahlung steht in der Versandwarteschlange.",
+      "sent": "Wir haben dir eine E-Mail zu dieser Zahlung gesendet.",
+      "deferred": "Die E-Mail zu dieser Zahlung wurde noch nicht gesendet — dieser Bildschirm ist die aktuelle Bestätigung."
+    },
+    "return_reinit_refused": {
+      "label": "Eine Zahlung läuft bereits",
+      "body": "Diese Zahlung wurde bereits abgebucht oder wird verarbeitet, daher starten wir keine neue — es wird nicht doppelt abgebucht. Prüfe den Zahlungsstatus.",
+      "cta": "Zahlungsstatus prüfen"
+    },
+    "return_no_payment_collection": {
+      "label": "Keine Zahlung zu prüfen",
+      "body": "Dieser Warenkorb hat keine Zahlung zur Bestätigung. Kehre zum Warenkorb zurück, um die Zahlung zu starten."
     },
     "page_title": "Zahlungsstatus",
     "page_description": "Überprüfen Sie den Status Ihrer Zahlung.",

@@ -13,10 +13,14 @@
 import { getTranslations } from 'next-intl/server';
 
 import {
+  type BuyerMailDispatch,
+  buyerMailNoticeKey,
+  PAYMENT_RETURN_STATE_TABLE,
   type PaymentChargeFact,
   type PaymentReturnLifecycle,
   type PaymentReturnState,
-  paymentChargeMessageKey
+  paymentChargeMessageKey,
+  resolvePaymentReturnRow
 } from '@/lib/checkout/payment-return-state';
 
 export interface PaymentReturnNoticeProps {
@@ -31,6 +35,11 @@ export interface PaymentReturnNoticeProps {
   charge?: PaymentChargeFact | null;
   /** Story 8.3 fix R-1 (AC1): cykl życia z wyniku `resolvePaymentReturn`. */
   lifecycle?: PaymentReturnLifecycle;
+  /**
+   * Story 6.1 (AA-10): stan wiersza dyspozycji maila do kupującej z backendu
+   * (`queued`/`sent`/`deferred`). `null`/brak ⇒ strona nie deklaruje wysyłki.
+   */
+  buyerMail?: BuyerMailDispatch | null;
 }
 
 /** Stan → wariant wizualny + rola ARIA. Jeden punkt mapowania, bez `default`. */
@@ -72,11 +81,20 @@ export async function PaymentReturnNotice({
   result,
   cartHref,
   charge,
-  lifecycle
+  lifecycle,
+  buyerMail
 }: PaymentReturnNoticeProps) {
   const t = await getTranslations({ locale, namespace: 'payment_status' });
   const { container, role } = presentationFor(result.state);
-  const keyBase = `return_${result.state}`;
+  // Story 6.1 (FR-16, AD-67): stan powrotu = wiersz zamkniętej tabeli.
+  const row = resolvePaymentReturnRow(result, charge ?? null, lifecycle ?? 'interrupted');
+  const rowKey = PAYMENT_RETURN_STATE_TABLE[row].message_key;
+  // Wiersze, których treść jest silniejsza niż treść stanu technicznego,
+  // ZASTĘPUJĄ ją: `charged_without_order` (nigdy „nie pobraliśmy”, nigdy
+  // „zapłać ponownie” — DW-15-390) i `never_started` (DW-15-352 p.3).
+  const rowOwnsCopy = row === 'charged_without_order' || row === 'never_started';
+  const keyBase = rowOwnsCopy ? rowKey : `return_${result.state}`;
+  const mailKey = buyerMailNoticeKey(row, buyerMail);
 
   return (
     <section
@@ -87,11 +105,26 @@ export async function PaymentReturnNotice({
       data-return-reason={'reason' in result ? result.reason : undefined}
       data-charge={charge ?? undefined}
       data-return-lifecycle={lifecycle}
+      data-return-row={row}
+      data-next-step={PAYMENT_RETURN_STATE_TABLE[row].next_step}
       className={`rounded-sm border p-6 ${container}`}
     >
       <h1 className="heading-md mb-2">{t(`${keyBase}.label`)}</h1>
       <p className="label-md mb-4">{t(`${keyBase}.body`)}</p>
-      {charge ? (
+      {!rowOwnsCopy ? (
+        <p className="label-md mb-4" data-testid="payment-return-row">
+          {t(`${rowKey}.body`)}
+        </p>
+      ) : null}
+      <p className="label-md mb-4" data-testid="payment-return-next-step">
+        {t(`${rowKey}.next_step`)}
+      </p>
+      {mailKey ? (
+        <p className="label-md mb-4" data-testid="payment-return-buyer-mail" data-buyer-mail={buyerMail}>
+          {t(mailKey)}
+        </p>
+      ) : null}
+      {charge && !rowOwnsCopy ? (
         <p
           className="label-md mb-4 font-semibold"
           data-testid="payment-return-charge"

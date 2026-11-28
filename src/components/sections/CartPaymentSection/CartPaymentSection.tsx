@@ -17,6 +17,10 @@ import {
   getCheckoutPaymentIdempotencyKey,
   resetCheckoutPaymentIdempotencyKey
 } from '@/lib/checkout/payment-idempotency';
+import {
+  paymentReinitRefusalMessageKey,
+  reinitRefusalCodeFromError
+} from '@/lib/checkout/payment-return-state';
 import { initiatePaymentSession } from '@/lib/data/cart';
 
 import { isStripe as isStripeFunc, paymentInfoMap } from '../../../lib/constants';
@@ -75,6 +79,13 @@ const CartPaymentSection = ({
   const t = useTranslations('checkout');
   const tCart = useTranslations('cart');
   const tCommon = useTranslations('common');
+  // Story 6.1 (DW-15-346 p.3): nazwana odmowa ponownej inicjalizacji płatności.
+  const tPaymentStatus = useTranslations('payment_status');
+  const paymentErrorMessage = (err: unknown): string => {
+    const refusalKey = paymentReinitRefusalMessageKey(reinitRefusalCodeFromError(err));
+    if (refusalKey) return tPaymentStatus(refusalKey);
+    return err instanceof Error ? err.message : t('error_generic');
+  };
 
   const activeSession = cart.payment_collection?.payment_sessions?.find(isPendingPaymentSession);
 
@@ -130,7 +141,7 @@ const CartPaymentSection = ({
       } catch (err: unknown) {
         // initiatePaymentSession re-throws via medusaError — surface it instead of an
         // unhandled rejection in the chip click handler.
-        setError(err instanceof Error ? err.message : t('error_generic'));
+        setError(paymentErrorMessage(err));
       }
     }
   };
@@ -220,7 +231,7 @@ const CartPaymentSection = ({
         return;
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('error_generic'));
+      setError(paymentErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
