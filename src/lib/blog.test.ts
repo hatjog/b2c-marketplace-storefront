@@ -262,3 +262,26 @@ describe('blog index fallback policy (AC1/AC2)', () => {
     ).toBeNull();
   });
 });
+
+// Story 6.5 (v1.17.0), AC2 / DW-15-046 — the `content_html` mirror reader used by
+// `toPayloadBlogPage` when the HTML→Lexical sync left `content=null`.
+describe('htmlMirrorToBlogRichText (DW-15-046)', () => {
+  it('maps h2/p/ol/blockquote blocks to the renderer node shape, inline markup as text', async () => {
+    const { htmlMirrorToBlogRichText } = await import('./blog-html-content');
+    expect(
+      htmlMirrorToBlogRichText(
+        '<h3>Krok</h3><p>Tekst <a href="https://x.test">link</a></p><ol><li>Raz</li></ol><blockquote>Cytat</blockquote>'
+      )
+    ).toEqual([
+      { type: 'heading-3', text: 'Krok' },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Tekst link' }] },
+      { type: 'ordered-list', items: [[{ type: 'text', text: 'Raz' }]] },
+      { type: 'blockquote', quote: 'Cytat' }
+    ]);
+  });
+
+  it.each([[''], ['   '], ['<div>bez bloków</div>'], [null]])('throws on a mirror without text: %s', async value => {
+    const { htmlMirrorToBlogRichText } = await import('./blog-html-content');
+    expect(() => htmlMirrorToBlogRichText(value)).toThrow();
+  });
+});

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { StorefrontRouteStateSignal } from '@/components/atoms';
 import { Breadcrumbs } from '@/components/molecules/Breadcrumbs/Breadcrumbs';
@@ -85,7 +86,7 @@ export default async function CollectionsPage({ params }: { params: Promise<{ lo
             {featured.imageUrl ? (
               <div className="absolute inset-0 opacity-35">
                 <Image
-                  src={featured.imageUrl}
+                  src={guardImageSrcOrPlaceholder(featured.imageUrl)}
                   alt=""
                   fill
                   sizes="100vw"
@@ -164,7 +165,7 @@ export default async function CollectionsPage({ params }: { params: Promise<{ lo
                 <div className="relative min-h-[220px] overflow-hidden bg-[var(--bb-gradient-cream-soft)]">
                   {card.imageUrl ? (
                     <Image
-                      src={card.imageUrl}
+                      src={guardImageSrcOrPlaceholder(card.imageUrl)}
                       alt=""
                       fill
                       sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"

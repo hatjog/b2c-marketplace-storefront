@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { guardImageSrc, guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -27,6 +28,8 @@ export function VendorBadge({ vendor, variant }: VendorBadgeProps) {
   const initials = getInitialsFromName(vendor.name)
   const avatarColor = getColorFromHandle(vendor.handle)
   const avatarTextColor = getAvatarTextColor(avatarColor)
+  // DW-15-199: an unrenderable photo degrades to the initials placeholder instead of SSR 500.
+  const photoSrc = guardImageSrc(vendor.photoUrl)
 
   return (
     <Link
@@ -58,9 +61,9 @@ export function VendorBadge({ vendor, variant }: VendorBadgeProps) {
         </div>
 
         {/* Image — overlays initials; hides itself on load error */}
-        {vendor.photoUrl !== null && (
+        {photoSrc !== null && (
           <Image
-            src={vendor.photoUrl}
+            src={guardImageSrcOrPlaceholder(photoSrc)}
             alt={vendor.name}
             width={avatarSize}
             height={avatarSize}

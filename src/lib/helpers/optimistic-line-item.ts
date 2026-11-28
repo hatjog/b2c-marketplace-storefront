@@ -25,3 +25,32 @@ export function buildOptimisticLineItemId(variantId: string): string {
   }
   return `${OPTIMISTIC_LINE_ITEM_ID_PREFIX}${variantId}`;
 }
+
+/**
+ * Story v1.17.0/6.4 (DW-15-192, AD-74): pozycja optymistyczna NIE istnieje
+ * w backendzie. Mutacja (zmiana ilości, usunięcie) z jej syntetycznym id
+ * wysłałaby POST/DELETE na nieistniejący line item, a 4xx byłby połknięty —
+ * wiersz znikał wizualnie i wracał po `refreshCart()` bez komunikatu.
+ */
+export function isOptimisticLineItemId(lineId: string | null | undefined): boolean {
+  return typeof lineId === 'string' && lineId.startsWith(OPTIMISTIC_LINE_ITEM_ID_PREFIX);
+}
+
+export class OptimisticLineItemMutationError extends Error {
+  readonly lineId: string;
+
+  constructor(lineId: string, operation: 'update' | 'delete') {
+    super(
+      `Cannot ${operation} optimistic line item ${lineId}: it is not persisted yet (wait for cart refresh)`
+    );
+    this.name = 'OptimisticLineItemMutationError';
+    this.lineId = lineId;
+  }
+}
+
+/** Rzuca jawny błąd zamiast wysyłać mutację z syntetycznym id do SDK. */
+export function assertPersistedLineItemId(lineId: string, operation: 'update' | 'delete'): void {
+  if (isOptimisticLineItemId(lineId)) {
+    throw new OptimisticLineItemMutationError(lineId, operation);
+  }
+}

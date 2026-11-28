@@ -7,6 +7,7 @@ import {
   mapRouteLocaleToPayloadLocale,
   type PayloadLocale
 } from '@/lib/blog-locale';
+import { htmlMirrorToBlogRichText } from '@/lib/blog-html-content';
 import { fetchMarketConfig } from '@/lib/portal.server';
 import type { BlogAuthor, BlogPostCard, BlogRichTextNode } from '@/types/blog';
 
@@ -35,6 +36,7 @@ type PayloadBlogPageDoc = {
     author?: Partial<BlogAuthor> | string | null;
     readTimeMinutes?: number | null;
     relatedPosts?: BlogPostCard[] | null;
+    content_html?: string | null;
   } | null;
   meta?: {
     title?: string | null;
@@ -165,7 +167,8 @@ function estimateReadTime(content: BlogRichTextNode[]) {
 
 function toPayloadBlogPage(
   doc: PayloadBlogPageDoc,
-  contentFallbackLocale: PayloadLocale | null
+  contentFallbackLocale: PayloadLocale | null,
+  isMarketDefaultLocale: boolean
 ): PayloadBlogPage | null {
   if (doc.page_type !== 'blog' || doc._status !== 'published') {
     return null;
@@ -184,7 +187,13 @@ function toPayloadBlogPage(
 
   let content: BlogRichTextNode[];
   try {
-    content = normalizeLexicalRichText(doc.content);
+    // Story 6.5 / DW-15-046: `content=null` with a written HTML mirror is a failed
+    // HTML→Lexical sync, not a missing article. The mirror holds the market-default
+    // locale ONLY, so another locale never borrows it (it falls back with a notice).
+    content =
+      doc.content == null && isMarketDefaultLocale && doc.structuredData?.content_html
+        ? htmlMirrorToBlogRichText(doc.structuredData.content_html)
+        : normalizeLexicalRichText(doc.content);
   } catch (error) {
     if (error instanceof RichTextValidationError) {
       return null;
@@ -220,12 +229,14 @@ async function fetchOnePayloadLocale({
   payloadLocale,
   slug,
   tenantId,
-  contentFallbackLocale
+  contentFallbackLocale,
+  isMarketDefaultLocale
 }: {
   payloadLocale: PayloadLocale;
   slug: string;
   tenantId: string | null;
   contentFallbackLocale: PayloadLocale | null;
+  isMarketDefaultLocale: boolean;
 }): Promise<PayloadBlogPage | null> {
   const url = buildPayloadUrl('api/pages');
 
@@ -267,7 +278,7 @@ async function fetchOnePayloadLocale({
     const data = (await response.json()) as PayloadCollectionResponse<PayloadBlogPageDoc>;
     const doc = data.docs?.[0];
 
-    return doc ? toPayloadBlogPage(doc, contentFallbackLocale) : null;
+    return doc ? toPayloadBlogPage(doc, contentFallbackLocale, isMarketDefaultLocale) : null;
   } catch {
     return null;
   }
@@ -312,7 +323,8 @@ export async function fetchPayloadBlogPage({
     payloadLocale: requestedLocale,
     slug: normalizedSlug,
     tenantId,
-    contentFallbackLocale: null
+    contentFallbackLocale: null,
+    isMarketDefaultLocale: requestedLocale === defaultLocale
   });
 
   if (requested || requestedLocale === defaultLocale) {
@@ -325,6 +337,7 @@ export async function fetchPayloadBlogPage({
     payloadLocale: defaultLocale,
     slug: normalizedSlug,
     tenantId,
-    contentFallbackLocale: defaultLocale
+    contentFallbackLocale: defaultLocale,
+    isMarketDefaultLocale: true
   });
 }

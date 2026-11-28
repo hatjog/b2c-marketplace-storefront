@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Card } from '@/components/atoms';
 import { StarIcon } from '@/icons';
@@ -15,7 +16,7 @@ export const ReviewCard = ({ review }: { review: Review }) => {
         {review.seller.photo ? (
           <Image
             alt="Seller photo"
-            src={review.seller.photo}
+            src={guardImageSrcOrPlaceholder(review.seller.photo)}
             className="border-base-primary size-8 rounded-xs border"
           />
         ) : null}

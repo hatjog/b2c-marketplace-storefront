@@ -4,6 +4,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { SanitizedHTML } from '@/components/molecules/SanitizedHTML/SanitizedHTML';
 import { VoucherRulesCard } from '@/components/molecules/VoucherRulesCard/VoucherRulesCard';
@@ -275,7 +276,7 @@ function SellerPanel({ seller }: { seller: ProductDetailsTabsSeller | null }) {
                 className="relative aspect-[4/3] overflow-hidden rounded-[var(--bb-radius-card)] bg-[var(--bb-surface-muted)]"
               >
                 <Image
-                  src={item.url}
+                  src={guardImageSrcOrPlaceholder(item.url)}
                   alt={item.alt ?? t('gallery_alt', { name: seller?.name ?? t('fallback_name') })}
                   fill
                   sizes="(min-width: 1024px) 24vw, 100vw"

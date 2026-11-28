@@ -4,6 +4,7 @@ import type { HttpTypes } from '@medusajs/types';
 import useEmblaCarousel from 'embla-carousel-react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { ProductCarouselIndicator } from '@/components/molecules';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -48,7 +49,7 @@ export const ProductCarousel = ({
               <Image
                 priority={idx === 0}
                 fetchPriority={idx === 0 ? 'high' : 'auto'}
-                src={safeDecodeURIComponent(slide.url)}
+                src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(slide.url))}
                 alt={
                   (slide as { metadata?: { alt?: string } }).metadata?.alt ??
                   t('image_alt', { name: productTitle ?? t('fallback_name') })

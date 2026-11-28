@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { useTranslations } from 'next-intl';
 
 import type { SellerGalleryItem } from '@/types/seller';
@@ -22,7 +23,7 @@ export function SellerGallery({ gallery, sellerName }: Props) {
         {gallery.map((item) => (
           <div key={item.url} className="relative aspect-[4/3] overflow-hidden rounded-lg cursor-zoom-in">
             <Image
-              src={item.url}
+              src={guardImageSrcOrPlaceholder(item.url)}
               alt={item.alt ?? sellerName}
               fill
               sizes="(max-width: 768px) 50vw, 33vw"

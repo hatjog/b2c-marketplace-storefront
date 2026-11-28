@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Button, Card, StarRating } from '@/components/atoms';
 import type { Order } from '@/lib/data/reviews.shared';
@@ -25,7 +26,7 @@ export const OrderCard = ({
           {order?.items?.[0]?.thumbnail ? (
             <Image
               alt="Seller photo"
-              src={order.items[0].thumbnail}
+              src={guardImageSrcOrPlaceholder(order.items[0].thumbnail)}
               className="border-base-primary rounded-xs border"
               width={64}
               height={64}

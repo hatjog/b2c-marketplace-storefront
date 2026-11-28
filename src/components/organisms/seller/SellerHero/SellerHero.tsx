@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 
 import Image from 'next/image';
+import { guardImageSrc } from '@/lib/helpers/image-src-guard';
 import { useTranslations } from 'next-intl';
 
 import { VerifiedMark } from '@/components/atoms/VerifiedMark/VerifiedMark';
@@ -61,9 +62,9 @@ export function SellerHero({
           </div>
         ) : null}
         <div className="relative mb-5 flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-[var(--gold)] bg-[var(--gold-light)] shadow-[var(--bb-shadow-card)]">
-          {photo ? (
+          {guardImageSrc(photo) ? (
             <Image
-              src={photo}
+              src={guardImageSrc(photo) as string}
               alt={name}
               fill
               sizes="112px"

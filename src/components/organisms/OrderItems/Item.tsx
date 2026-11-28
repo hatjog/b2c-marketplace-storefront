@@ -1,5 +1,6 @@
 import type { HttpTypes } from '@medusajs/types';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import {
   resolveStorefrontImageSrc,
@@ -32,7 +33,7 @@ export const Item = ({
       <div className="flex h-[132px] w-[100px] items-center justify-center">
         {!usesPlaceholderImage ? (
           <Image
-            src={thumbnailSrc}
+            src={guardImageSrcOrPlaceholder(thumbnailSrc)}
             alt="Product thumbnail"
             width={100}
             height={132}

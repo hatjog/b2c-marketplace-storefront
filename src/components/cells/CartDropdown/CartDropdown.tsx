@@ -10,38 +10,15 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/atoms';
-import { MiniCartDrawer, type CartItem as MiniCartItem } from '@/components/organisms';
+import { MiniCartDrawer } from '@/components/organisms';
 import { useCartContext } from '@/components/providers';
 import { usePrevious } from '@/hooks/usePrevious';
 import { CartIcon } from '@/icons';
 import { applyPromotions } from '@/lib/data/cart';
-import { filterValidCartItems } from '@/lib/helpers/filter-valid-cart-items';
+import { getCartItemCount as getItemCount } from '@/lib/helpers/cart-state';
+import { mapMiniCartItems, miniCartSubtotalMinor, toMajor } from '@/lib/helpers/mini-cart-items';
+import { isOptimisticLineItemId } from '@/lib/helpers/optimistic-line-item';
 import { toast } from '@/lib/helpers/toast';
-
-const getItemCount = (cart: HttpTypes.StoreCart | null) => {
-  return cart?.items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
-};
-
-function toMajor(amount: number | null | undefined): number {
-  if (typeof amount !== 'number' || Number.isNaN(amount)) {
-    return 0;
-  }
-  return amount / 100;
-}
-
-function mapMiniCartItems(cart: HttpTypes.StoreCart | null, fallbackName: string): MiniCartItem[] {
-  const validItems = filterValidCartItems(cart?.items);
-  return validItems.map(item => ({
-    id: item.id,
-    name: item.product_title || item.title || fallbackName,
-    imageUrl: item.thumbnail || undefined,
-    quantity: item.quantity,
-    unitPrice: toMajor(
-      item.unit_price ??
-        (item.quantity > 0 && item.subtotal != null ? item.subtotal / item.quantity : 0)
-    )
-  }));
-}
 
 export const CartDropdown = () => {
   const { cart, removeCartItem, refreshCart } = useCartContext();
@@ -93,7 +70,7 @@ export const CartDropdown = () => {
     await refreshCart();
   };
 
-  const cartWithPromotions = cart as (HttpTypes.StoreCart & {
+  const cartWithPromotions = cart as (Omit<HttpTypes.StoreCart, 'items'> & {
     promotions?: Array<{ code?: string }>;
   }) | null;
   const discountCode = cartWithPromotions?.promotions?.[0]?.code;
@@ -139,7 +116,7 @@ export const CartDropdown = () => {
             open={open}
             onClose={() => setOpen(false)}
             items={mapMiniCartItems(cart, t('item_fallback_name'))}
-            subtotal={toMajor(cart?.item_subtotal ?? 0)}
+            subtotal={toMajor(miniCartSubtotalMinor(cart))}
             discountApplied={discountApplied}
             currency={(cart?.currency_code || 'eur').toUpperCase()}
             locale={locale}
@@ -148,7 +125,15 @@ export const CartDropdown = () => {
               router.push(`/${locale}/checkout?step=address`);
             }}
             onRemoveItem={async (itemId) => {
-              await removeCartItem(itemId);
+              // DW-15-192: przycisk pozycji optymistycznej jest wyłączony; strażnik
+              // na wypadek wywołania mimo to — bez mutacji, bez połkniętego błędu.
+              if (isOptimisticLineItemId(itemId)) return;
+              try {
+                await removeCartItem(itemId);
+              } catch (error) {
+                console.error('Error removing item from mini cart:', error);
+                toast.error({ title: t('remove_item_failed') });
+              }
               await refreshCart();
             }}
             onApplyDiscount={onApplyDiscount}

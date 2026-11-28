@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { guardImageSrc, guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { ProfileIcon } from '@/icons';
 import { cn } from '@/lib/utils';
@@ -27,12 +28,14 @@ export function Avatar({
     large: 'w-12 h-12 text-lg !font-semibold'
   };
 
-  if (src) {
+  // DW-15-199: an unrenderable src degrades to the icon placeholder below.
+  const safeSrc = guardImageSrc(src);
+  if (safeSrc) {
     return (
       <Image
         width={150}
         height={150}
-        src={src}
+        src={guardImageSrcOrPlaceholder(safeSrc)}
         alt={alt || 'Avatar'}
         className={cn(baseClasses, sizeClasses[size], 'object-cover', className)}
         data-testid={dataTestId ?? 'avatar'}

@@ -1,6 +1,7 @@
 import type { HttpTypes } from '@medusajs/types';
 import clsx from 'clsx';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { getTranslations } from 'next-intl/server';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
@@ -51,7 +52,7 @@ export const WishlistItem = async ({
           <div className="align-center flex h-full w-full justify-center overflow-hidden rounded-[var(--bb-radius-panel)]">
             {product.thumbnail ? (
               <Image
-                src={safeDecodeURIComponent(product.thumbnail)}
+                src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(product.thumbnail))}
                 alt={product.title}
                 width={360}
                 height={360}

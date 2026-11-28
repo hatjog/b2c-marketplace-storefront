@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { notFound } from 'next/navigation';
 
 import { StorefrontRouteStateSignal } from '@/components/atoms';
@@ -138,7 +139,7 @@ export default async function CollectionDetailPage({
           {data.imageUrl ? (
             <div className="absolute inset-0 opacity-35">
               <Image
-                src={data.imageUrl}
+                src={guardImageSrcOrPlaceholder(data.imageUrl)}
                 alt=""
                 fill
                 sizes="100vw"
@@ -242,7 +243,7 @@ export default async function CollectionDetailPage({
                   <div className="relative min-h-[200px] bg-[var(--bb-gradient-cream-card)]">
                     {item.imageUrl ? (
                       <Image
-                        src={item.imageUrl}
+                        src={guardImageSrcOrPlaceholder(item.imageUrl)}
                         alt=""
                         fill
                         sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"

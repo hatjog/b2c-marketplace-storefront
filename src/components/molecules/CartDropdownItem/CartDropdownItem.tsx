@@ -1,5 +1,6 @@
 import type { HttpTypes } from '@medusajs/types';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -43,7 +44,9 @@ export const CartDropdownItem = ({
     amount: item.subtotal ?? 0,
     currency_code
   });
-  const thumbnailSrc = resolveStorefrontImageSrc(item.thumbnail, getMarketId());
+  const thumbnailSrc = guardImageSrcOrPlaceholder(
+    resolveStorefrontImageSrc(item.thumbnail, getMarketId())
+  );
   const usesPlaceholderImage = thumbnailSrc === STOREFRONT_PLACEHOLDER_IMAGE_SRC;
 
   return (
@@ -51,7 +54,7 @@ export const CartDropdownItem = ({
       <div className="flex h-[132px] w-[100px] items-center justify-center">
         {!usesPlaceholderImage ? (
           <Image
-            src={thumbnailSrc}
+            src={guardImageSrcOrPlaceholder(thumbnailSrc)}
             alt={item.product_title || 'Product thumbnail'}
             width={80}
             height={90}

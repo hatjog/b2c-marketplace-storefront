@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { ArrowRightIcon } from '@/icons';
@@ -27,7 +28,7 @@ export function BlogCard({ post, index, readMoreLabel }: BlogCardProps) {
         <Image
           loading="lazy"
           sizes="(min-width: 1024px) 33vw, 100vw"
-          src={safeDecodeURIComponent(post.image)}
+          src={guardImageSrcOrPlaceholder(safeDecodeURIComponent(post.image))}
           alt={post.title}
           width={467}
           height={472}

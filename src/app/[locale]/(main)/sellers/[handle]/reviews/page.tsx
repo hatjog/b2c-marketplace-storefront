@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -201,7 +202,7 @@ export default async function SellerReviewsPage({
               <div className="relative min-h-[120px] overflow-hidden rounded-[var(--bb-radius-panel)] bg-[var(--bb-gradient-cream-wisp)]">
                 {data.seller.imageUrl ? (
                   <Image
-                    src={data.seller.imageUrl}
+                    src={guardImageSrcOrPlaceholder(data.seller.imageUrl)}
                     alt={data.seller.name}
                     fill
                     sizes="120px"

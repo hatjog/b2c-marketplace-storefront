@@ -2,6 +2,7 @@
 
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import Image from "next/image"
+import { guardImageSrcOrPlaceholder } from "@/lib/helpers/image-src-guard"
 import { useState } from "react"
 import type { CategoryImage } from "@/lib/category-images"
 
@@ -42,7 +43,7 @@ function FeaturedCategoryTile({
           </div>
         ) : (
           <Image
-            src={category.image.src}
+            src={guardImageSrcOrPlaceholder(category.image.src)}
             // Alt carried by the reader wins — including intentionally empty
             // string (decorative-image convention, AC1); fall back to the
             // category name only when the reader carried no alt (`null`),

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Button, Card } from '@/components/atoms';
 import { convertToLocale } from '@/lib/helpers/money';
@@ -40,7 +41,7 @@ export const ReturnSummaryTab = ({
                   <div className="w-16 rounded-sm border">
                     {item.thumbnail ? (
                       <Image
-                        src={item.thumbnail}
+                        src={guardImageSrcOrPlaceholder(item.thumbnail)}
                         alt={item.subtitle}
                         width={64}
                         height={64}

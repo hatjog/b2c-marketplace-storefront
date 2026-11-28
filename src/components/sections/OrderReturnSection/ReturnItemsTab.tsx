@@ -2,6 +2,7 @@ import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headless
 import { ChevronUpDown } from '@medusajs/icons';
 import { clx } from '@medusajs/ui';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import { Card, Checkbox } from '@/components/atoms';
 import { convertToLocale } from '@/lib/helpers/money';
@@ -43,7 +44,7 @@ export const ReturnItemsTab = ({
                   <div className="w-16 rounded-sm border">
                     {item.thumbnail ? (
                       <Image
-                        src={item.thumbnail}
+                        src={guardImageSrcOrPlaceholder(item.thumbnail)}
                         alt={item.subtitle}
                         width={64}
                         height={64}

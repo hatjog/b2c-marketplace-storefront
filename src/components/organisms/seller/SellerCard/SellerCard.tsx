@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { guardImageSrc } from '@/lib/helpers/image-src-guard';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -54,10 +55,10 @@ export function SellerCard({ name, handle, photo_url, city, district, product_co
       aria-label={name}
       data-testid="seller-card"
     >
-      {photo_url ? (
+      {guardImageSrc(photo_url) ? (
         <div className="relative aspect-[16/9] overflow-hidden">
           <Image
-            src={photo_url}
+            src={guardImageSrc(photo_url) as string}
             alt={name}
             fill
             sizes="(max-width: 768px) 50vw, 33vw"

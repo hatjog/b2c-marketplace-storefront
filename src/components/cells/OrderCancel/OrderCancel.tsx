@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { useTranslations } from 'next-intl';
 
 import { Button, Checkbox, Divider } from '@/components/atoms';
@@ -78,7 +79,7 @@ export const OrderCancel = ({ order }: { order: any }) => {
                       <div className="w-16 rounded-sm border">
                         {item.thumbnail ? (
                           <Image
-                            src={item.thumbnail}
+                            src={guardImageSrcOrPlaceholder(item.thumbnail)}
                             alt={item.subtitle}
                             width={60}
                             height={60}

@@ -3,6 +3,7 @@
 // Story 3.0 Sprint 1 thin slice gate.
 import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 
@@ -102,7 +103,7 @@ export async function JournalTeaserBlock({
           >
             {post.imageUrl ? (
               <Image
-                src={post.imageUrl}
+                src={guardImageSrcOrPlaceholder(post.imageUrl)}
                 alt={post.title}
                 width={520}
                 height={320}

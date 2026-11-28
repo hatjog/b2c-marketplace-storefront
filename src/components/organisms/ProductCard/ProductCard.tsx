@@ -2,6 +2,7 @@
 
 import type { HttpTypes } from '@medusajs/types';
 import Image from 'next/image';
+import { guardImageSrcOrPlaceholder } from '@/lib/helpers/image-src-guard';
 import { useTranslations } from 'next-intl';
 
 import { LowestPriceBadge } from '@/components/atoms/LowestPriceBadge/LowestPriceBadge';
@@ -126,7 +127,7 @@ export const ProductCard = ({
             <Image
               priority
               fetchPriority="high"
-              src={thumbnailSrc}
+              src={guardImageSrcOrPlaceholder(thumbnailSrc)}
               alt={t('image_alt', { name: productName })}
               width={100}
               height={100}

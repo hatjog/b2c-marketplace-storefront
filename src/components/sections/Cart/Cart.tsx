@@ -10,6 +10,7 @@ import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedL
 import { CartEmpty, CartItems, CartSummary } from '@/components/organisms';
 import { PromoCode } from '@/components/organisms/PromoCode/PromoCode';
 import { useCartContext } from '@/components/providers';
+import { toPersistedCart } from '@/lib/helpers/cart-state';
 import { convertToLocale } from '@/lib/helpers/money';
 import type { Product } from '@/types/product';
 
@@ -71,7 +72,10 @@ export const Cart = ({
   recommendedProducts: Array<HttpTypes.StoreProduct | Product>;
   curatedCategories: CuratedCategory[];
 }) => {
-  const { cart } = useCartContext();
+  const { cart: cartState } = useCartContext();
+  // DW-15-196: strona koszyka renderuje wyłącznie pozycje z API (pełne pola,
+  // mutowalne); pozycja optymistyczna nie istnieje w backendzie.
+  const cart = cartState ? toPersistedCart(cartState) : null;
   const t = useTranslations('cart');
   const [deliveryMethod, setDeliveryMethod] = useState<
     'pdf_email' | 'magic_link' | 'physical_card'
