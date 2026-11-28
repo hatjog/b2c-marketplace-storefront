@@ -26,13 +26,14 @@ import {
 export interface PaymentReturnNoticeProps {
   locale: string;
   result: Exclude<PaymentReturnState, { state: 'confirmed' }>;
-  /** Ścieżka powrotu do koszyka — jedyna akcja naprawcza tych stanów. */
+  /** Ścieżka powrotu do koszyka dla stanów bez potwierdzonego pobrania. */
   cartHref: string;
   /**
    * Story 8.3 (AC1, ADR-233): czy pieniądze pobrano — z odczytu PSP po stronie
    * backendu. `null`/brak = nie dotyczy (bez dowodu własności koszyka).
    */
   charge?: PaymentChargeFact | null;
+  chargeReason?: string | null;
   /** Story 8.3 fix R-1 (AC1): cykl życia z wyniku `resolvePaymentReturn`. */
   lifecycle?: PaymentReturnLifecycle;
   /**
@@ -81,13 +82,14 @@ export async function PaymentReturnNotice({
   result,
   cartHref,
   charge,
+  chargeReason,
   lifecycle,
   buyerMail
 }: PaymentReturnNoticeProps) {
   const t = await getTranslations({ locale, namespace: 'payment_status' });
   const { container, role } = presentationFor(result.state);
   // Story 6.1 (FR-16, AD-67): stan powrotu = wiersz zamkniętej tabeli.
-  const row = resolvePaymentReturnRow(result, charge ?? null, lifecycle ?? 'interrupted');
+  const row = resolvePaymentReturnRow(result, charge ?? null, lifecycle ?? 'interrupted', chargeReason);
   const rowKey = PAYMENT_RETURN_STATE_TABLE[row].message_key;
   // Wiersze, których treść jest silniejsza niż treść stanu technicznego,
   // ZASTĘPUJĄ ją: `charged_without_order` (nigdy „nie pobraliśmy”, nigdy
@@ -134,7 +136,7 @@ export async function PaymentReturnNotice({
         </p>
       ) : null}
       <a
-        href={cartHref}
+        href={row === 'charged_without_order' ? `/${locale}/pomoc` : cartHref}
         className="label-md inline-flex items-center rounded-sm border border-primary px-4 py-2 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {t(`${keyBase}.cta`)}

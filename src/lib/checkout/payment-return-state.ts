@@ -309,13 +309,17 @@ export const PAYMENT_RETURN_STATE_TABLE: Record<PaymentReturnRow, PaymentReturnT
 export function resolvePaymentReturnRow(
   result: PaymentReturnState,
   charge: PaymentChargeFact | null | undefined,
-  lifecycle: PaymentReturnLifecycle
+  lifecycle: PaymentReturnLifecycle,
+  chargeReason?: string | null
 ): PaymentReturnRow {
   if (result.state === 'confirmed') return 'success';
   // Pieniądze pobrane, zamówienia brak — niezależnie od gałęzi, która to
   // rozstrzygnęła (completion bez zamówienia, completion_failed, recovery).
   if (charge === 'charged') return 'charged_without_order';
-  if (lifecycle === 'never_started') return 'never_started';
+  if (
+    lifecycle === 'never_started' &&
+    (charge === 'not_charged' || (charge === 'unknown' && chargeReason === 'no_payment_intent'))
+  ) return 'never_started';
   // „Środki nie zostały pobrane” WYŁĄCZNIE z dowodem PSP (`not_charged`) i
   // przy rozstrzygniętym porzuceniu/odrzuceniu 3DS.
   if (charge === 'not_charged' && result.state === 'authentication_abandoned') {

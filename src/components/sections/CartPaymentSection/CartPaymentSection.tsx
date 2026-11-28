@@ -124,7 +124,7 @@ const CartPaymentSection = ({
     if (isStripeFunc(method)) {
       try {
         const cartHash = await computeCheckoutCartHash(cart);
-        await initiatePaymentSession(
+        const paymentResult = await initiatePaymentSession(
           cart,
           {
             provider_id: method,
@@ -132,6 +132,10 @@ const CartPaymentSection = ({
           },
           getCheckoutPaymentIdempotencyKey(cart.id, cartHash, method)
         );
+        if (paymentResult && 'refusal' in paymentResult) {
+          setError(tPaymentStatus(paymentReinitRefusalMessageKey(paymentResult.refusal)!));
+          return;
+        }
         // H-2 fix: revalidateTag (wykonane przez initiatePaymentSession) unieważnia
         // cache Next.js, ale NIE wymusza re-renderu RSC ani refetchu propsa `cart`.
         // router.refresh() wymusza ponowny render RSC → cart.payment_collection
@@ -213,7 +217,7 @@ const CartPaymentSection = ({
 
       if (!checkActiveSession) {
         const cartHash = await computeCheckoutCartHash(cart);
-        await initiatePaymentSession(
+        const paymentResult = await initiatePaymentSession(
           cart,
           {
             provider_id: selectedPaymentMethod,
@@ -221,6 +225,10 @@ const CartPaymentSection = ({
           },
           getCheckoutPaymentIdempotencyKey(cart.id, cartHash, selectedPaymentMethod)
         );
+        if (paymentResult && 'refusal' in paymentResult) {
+          setError(tPaymentStatus(paymentReinitRefusalMessageKey(paymentResult.refusal)!));
+          return;
+        }
       }
 
       if (!shouldInputCard) {

@@ -113,11 +113,31 @@ describe('Story 6.1 — PaymentReturnNotice z zamkniętej tabeli stanów', () =>
       const html = await render(locale, {
         result: { state: 'pending_confirmation', reason: 'awaiting_psp' },
         charge: 'unknown',
+        chargeReason: 'no_payment_intent',
         lifecycle: 'never_started'
       });
       expect(html).toContain('data-return-row="never_started"');
       expect(html).toContain(lookup(locale, 'return_row_never_started.body'));
       expect(html).not.toContain(lookup(locale, 'return_charge.unknown'));
+    }
+  });
+
+  it('R-3/4/5: unknown bez parametrów URL zachowuje ostrzeżenie PSP w 4 locale', async () => {
+    for (const locale of LOCALES) {
+      const html = await render(locale, {
+        result: { state: 'pending_confirmation', reason: 'awaiting_psp' },
+        charge: 'unknown', lifecycle: 'never_started'
+      });
+      expect(html).toContain('data-return-row="unfinished"');
+      expect(html).toContain(lookup(locale, 'return_charge.unknown'));
+      expect(html).not.toContain(lookup(locale, 'return_row_never_started.body'));
+    }
+  });
+
+  it('R-9: kontakt z obsługą prowadzi do pomocy w locale kupującej', async () => {
+    for (const locale of LOCALES) {
+      expect(await render(locale)).toContain(`href="/${locale}/pomoc"`);
+      expect(await render(locale, { charge: 'not_charged' })).toContain(`href="/${locale}/cart"`);
     }
   });
 

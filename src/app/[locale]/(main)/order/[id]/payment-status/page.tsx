@@ -92,7 +92,7 @@ export default async function PaymentStatusPage(props: Props) {
   const searchParams = await props.searchParams;
   setRequestLocale(params.locale);
 
-  const { result, completionRedirect, charge, lifecycle, buyerMail } = await resolvePaymentReturn(
+  const { result, completionRedirect, charge, chargeReason, lifecycle, buyerMail } = await resolvePaymentReturn(
     params.id,
     searchParams,
     params.locale
@@ -134,6 +134,7 @@ export default async function PaymentStatusPage(props: Props) {
             result={result}
             cartHref={`/${params.locale}/cart`}
             charge={charge ?? null}
+            chargeReason={chargeReason}
             buyerMail={buyerMail ?? null}
             lifecycle={lifecycle}
           />

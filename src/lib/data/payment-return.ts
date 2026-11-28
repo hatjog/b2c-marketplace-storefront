@@ -223,6 +223,7 @@ export type PaymentReturnResolution = {
    * tego samego odczytu co `charge`. `null` ⇒ strona nie deklaruje wysyłki.
    */
   buyerMail?: BuyerMailDispatch | null;
+  chargeReason?: string | null;
 };
 
 /** Rozstrzygnięcie przed policzeniem cyklu życia (wewnętrzne). */
@@ -259,6 +260,7 @@ export async function resolvePaymentReturn(
   return {
     ...resolution,
     charge: chargeRead?.charge ?? null,
+    chargeReason: chargeRead?.chargeReason ?? null,
     buyerMail: chargeRead?.buyerMail ?? null,
     lifecycle: paymentReturnLifecycle(resolution.result, resolution.params)
   };
@@ -272,7 +274,7 @@ export async function resolvePaymentReturn(
  */
 async function readChargeFactFor(
   resolution: ResolvedReturnState
-): Promise<{ charge: PaymentChargeFact; buyerMail: BuyerMailDispatch | null } | null> {
+): Promise<{ charge: PaymentChargeFact; buyerMail: BuyerMailDispatch | null; chargeReason?: string | null } | null> {
   const { identifier, result, completionRedirect } = resolution;
   if (
     identifier.kind !== 'cart' ||

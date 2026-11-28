@@ -72,7 +72,7 @@ vi.mock('@/components/atoms', () => ({
 }));
 
 vi.mock('@/components/molecules/ErrorMessage/ErrorMessage', () => ({
-  default: () => null
+  default: ({ error }: { error?: string }) => React.createElement('p', { 'data-testid': 'payment-error' }, error)
 }));
 
 vi.mock('@/lib/data/cart', () => ({
@@ -188,6 +188,17 @@ describe('CartPaymentSection — integration (H-2 / L-1)', () => {
     expect(mockInitiatePaymentSession).toHaveBeenCalledOnce();
     expect(mockGetIdempotencyKey).toHaveBeenCalledWith('cart_1', 'hash-abc', 'pp_stripe_stripe');
     expect(mockRefresh).toHaveBeenCalledOnce();
+  });
+
+  it('R-2/8: serializowana odmowa z server action pokazuje klucz locale bez przejścia dalej', async () => {
+    mockInitiatePaymentSession.mockResolvedValueOnce({ refusal: 'payment_intent_in_flight' });
+    await act(async () => {
+      root = createRoot(container);
+      root.render(React.createElement(CartPaymentSection, { cart: cartWithoutSession, availablePaymentMethods: paymentMethods }));
+    });
+    await act(async () => { capturedOnChange!('pp_stripe_stripe'); });
+    expect(container.querySelector('[data-testid="payment-error"]')?.textContent).toContain('return_reinit_refused.body');
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 
   it('H-5: wires idempotency reset to a completed Stripe payment', async () => {

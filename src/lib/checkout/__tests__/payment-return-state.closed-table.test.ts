@@ -24,7 +24,7 @@ import {
 } from '../payment-return-state';
 
 const messages = { pl, en, ua, de } as const;
-const NOT_CHARGED_CLAIM = /Nie pobraliśmy żadnych środków|środki nie zostały pobrane/i;
+const NOT_CHARGED_CLAIM = /Nie pobraliśmy żadnych środków|środki nie zostały pobrane|nic nie zostało pobrane|nothing was taken/i;
 
 type Case = {
   result: PaymentReturnState;
@@ -124,7 +124,7 @@ describe('Story 6.1 — zamknięta tabela stanów powrotu (FR-16)', () => {
     expect(
       resolvePaymentReturnRow(
         { state: 'pending_confirmation', reason: 'awaiting_psp' },
-        'unknown',
+        'not_charged',
         'never_started'
       )
     ).toBe('never_started');

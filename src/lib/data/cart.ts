@@ -824,7 +824,17 @@ export async function initiatePaymentSession(
       revalidateTag(cartCacheTag);
       return resp;
     })
-    .catch(medusaError);
+    .catch(error => {
+      // Wynik domenowy przechodzi przez server action także w produkcji Next.js.
+      if (
+        error?.status === 409 &&
+        typeof error.message === 'string' &&
+        error.message.startsWith('An existing payment is charged or in progress')
+      ) {
+        return { refusal: 'payment_intent_in_flight' as const };
+      }
+      return medusaError(error);
+    });
 }
 
 export async function applyPromotions(codes: string[]) {
@@ -1565,6 +1575,7 @@ export async function getPaymentChargeForCart(
  */
 export async function getPaymentChargeReadForCart(cartId: string): Promise<{
   charge: 'charged' | 'not_charged' | 'unknown';
+  chargeReason?: string | null;
   buyerMail: 'queued' | 'sent' | 'deferred' | null;
 }> {
   try {
@@ -1581,6 +1592,9 @@ export async function getPaymentChargeReadForCart(cartId: string): Promise<{
       ?.dispatch;
     return {
       charge: charge === 'charged' || charge === 'not_charged' ? charge : 'unknown',
+      chargeReason:
+        typeof (res.data as { reason?: unknown })?.reason === 'string'
+          ? (res.data as { reason: string }).reason : null,
       buyerMail:
         dispatch === 'queued' || dispatch === 'sent' || dispatch === 'deferred' ? dispatch : null
     };
