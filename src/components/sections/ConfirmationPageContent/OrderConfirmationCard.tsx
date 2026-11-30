@@ -53,6 +53,8 @@ import {
 import { convertToLocale } from '@/lib/helpers/money';
 import { cn } from '@/lib/utils';
 
+import { EntitlementsByBusinessUnit } from './EntitlementsByBusinessUnit';
+
 function formatMoney(value: number, currencyCode: string | null, locale: string): string {
   const currency = (currencyCode ?? '').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) {
@@ -398,7 +400,7 @@ export function OrderConfirmationCard({
           className="mt-2 text-xs text-secondary"
           data-testid="order-confirmed-error-id"
         >
-          {t('summary_order_id', { orderId })}
+          {t('open_order_number_unavailable')}
         </p>
       </section>
     );
@@ -416,7 +418,14 @@ export function OrderConfirmationCard({
     ? t('hero_sub_gift', { recipient: recipientDisplay })
     : t('hero_sub_self', { email: fallbackMaskedEmail });
 
-  const orderRef = String(order.display_id ?? orderId);
+  // v1.17.0 Story 6.3 (DW-15-344 p.1): numer widoczny to `display_id` — ten sam
+  // co `/user/orders` i maile. Brak numeru jest NAZWANY, a nie zastąpiony
+  // wewnętrznym ULID-em `order_01…`.
+  const displayRef =
+    order.display_id !== null && order.display_id !== undefined && String(order.display_id).trim()
+      ? String(order.display_id)
+      : null;
+  const orderRef = displayRef;
   const deliveryMethod = resolveDeliveryMethod(order);
   const lastUpdated = formatTime(statusData?.last_checked_at ?? order.updated_at, locale);
 
@@ -427,6 +436,7 @@ export function OrderConfirmationCard({
 
   const onCopyOrderId = async () => {
     try {
+      if (!orderRef) return;
       await navigator.clipboard.writeText(orderRef);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2_000);
@@ -460,7 +470,9 @@ export function OrderConfirmationCard({
           className="heading-sm text-primary"
           data-testid="order-card-heading"
         >
-          {t('summary_order_id', { orderId: orderRef })}
+          {orderRef
+            ? t('summary_order_id', { orderId: orderRef })
+            : t('open_order_number_unavailable')}
         </h2>
         <p className="mt-2 text-secondary">{subcopy}</p>
       </header>
@@ -660,6 +672,11 @@ export function OrderConfirmationCard({
         </section>
       )}
 
+      <EntitlementsByBusinessUnit
+        orderKey={orderId}
+        entitlements={entitlements}
+      />
+
       <section
         data-testid="order-summary-section"
         aria-labelledby={`order-summary-heading-${orderId}`}
@@ -676,8 +693,11 @@ export function OrderConfirmationCard({
             className="font-medium text-primary"
             data-testid="order-summary-id"
           >
-            {t('summary_order_id', { orderId: orderRef })}
+            {orderRef
+              ? t('summary_order_id', { orderId: orderRef })
+              : t('open_order_number_unavailable')}
           </p>
+          {orderRef && (
           <button
             type="button"
             className="min-h-11 rounded-full border border-[var(--bb-border-strong)] px-4 py-1 text-xs text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cta)]"
@@ -685,6 +705,7 @@ export function OrderConfirmationCard({
           >
             {copied ? t('summary_copied') : t('summary_copy')}
           </button>
+          )}
         </div>
 
         <div

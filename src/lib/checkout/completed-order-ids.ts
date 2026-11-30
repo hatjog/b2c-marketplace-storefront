@@ -18,7 +18,26 @@ export type BridgeOrderEntry = {
   order_group_id?: unknown;
   /** v1.16.0 Story 8.6: stan terminalny TEGO zamówienia wg backendu. */
   terminal?: unknown;
+  /** v1.17.0 Story 6.3 (DW-15-344 p.1): numer widoczny dla kupującej. */
+  display_id?: unknown;
 };
+
+/**
+ * v1.17.0 Story 6.3 (DW-15-344 p.1): otwarte zamówienie RAZEM z numerem
+ * `display_id` (ten sam co `/user/orders` i maile). `displayId === null` =
+ * mostek nie podał numeru — powierzchnia mówi „numer niedostępny", nigdy ULID.
+ */
+export type OpenOrderRef = { orderId: string; displayId: number | null };
+
+export function readDisplayId(value: unknown): number | null {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : Number.NaN;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 export type BridgePurchaseState = 'complete' | 'empty' | 'incomplete' | 'malformed';
 
@@ -32,6 +51,8 @@ export type BridgePurchase = {
   expectedOrderIds?: string[] | null;
   /** v1.16.0 Story 8.6 (AC1): zamówienia, które NIE osiągnęły stanu terminalnego albo brakują. */
   openOrderIds?: string[];
+  /** v1.17.0 Story 6.3: otwarte zamówienia z numerem `display_id` (kolejność jak `openOrderIds`). */
+  openOrders?: OpenOrderRef[];
   state: BridgePurchaseState;
 };
 
@@ -167,7 +188,28 @@ export function resolveBridgePurchase(data: unknown): BridgePurchase {
         orderIds.length > 0 && sameIdSet(orderIds, expectedOrderIds) && openOrderIds.length === 0
           ? 'complete'
           : 'incomplete';
-      return { orderIds, expectedOrderCount, expectedOrderIds, openOrderIds, state };
+      // Story 6.3: numer widoczny — z wiersza `orders[]` albo z `open_orders[]`
+      // mostka (zamówienie brakujące w koszyku nie ma wiersza w `orders`).
+      const displayIds = new Map<string, number | null>();
+      const rawOpen = (shape as { open_orders?: unknown }).open_orders;
+      if (Array.isArray(rawOpen)) {
+        for (const entry of rawOpen as Array<{ order_id?: unknown; display_id?: unknown }>) {
+          if (typeof entry?.order_id === 'string') {
+            displayIds.set(entry.order_id, readDisplayId(entry.display_id));
+          }
+        }
+      }
+      for (const entry of entries) {
+        const known = readDisplayId(entry?.display_id);
+        if (typeof entry?.order_id === 'string' && known !== null) {
+          displayIds.set(entry.order_id, known);
+        }
+      }
+      const openOrders = openOrderIds.map(orderId => ({
+        orderId,
+        displayId: displayIds.get(orderId) ?? null
+      }));
+      return { orderIds, expectedOrderCount, expectedOrderIds, openOrderIds, openOrders, state };
     }
 
     // Backend sprzed 8.6 (osobny submoduł, wdrożenie w innej kolejności):

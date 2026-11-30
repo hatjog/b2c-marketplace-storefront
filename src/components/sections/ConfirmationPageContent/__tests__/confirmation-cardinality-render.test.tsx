@@ -242,15 +242,20 @@ describe('Story 8.6 — stan terminalny dla wszystkich zamówień order-setu', (
         purchase={{
           kind: 'incomplete_order_set',
           value: 'cart_8_6',
-          openOrderIds: ['order_open_b', 'order_open_c']
+          openOrderIds: ['order_open_b', 'order_open_c'],
+          openOrders: [
+            { orderId: 'order_open_b', displayId: 2001 },
+            { orderId: 'order_open_c', displayId: 2002 }
+          ]
         }}
       />
     );
     expect(html).toContain('data-testid="confirmation-incomplete-order-set"');
     expect(html).toContain('data-testid="confirmation-open-orders"');
     expect(html).toContain('data-open-order-count="2"');
-    expect(countOccurrences(html, 'data-open-order-id="order_open_b"')).toBe(1);
-    expect(countOccurrences(html, 'data-open-order-id="order_open_c"')).toBe(1);
+    // Story 6.3: elementy zbioru identyfikowane numerem `display_id`, nie ULID-em.
+    expect(countOccurrences(html, 'data-open-order-display-id="2001"')).toBe(1);
+    expect(countOccurrences(html, 'data-open-order-display-id="2002"')).toBe(1);
     expect(html).not.toContain('data-testid="order-confirmed-success-mark"');
     expect(html).toContain(messages.confirmation.purchase_incomplete_open_orders_label);
   });
@@ -264,5 +269,102 @@ describe('Story 8.6 — stan terminalny dla wszystkich zamówień order-setu', (
     const rendered = [...html.matchAll(/data-order-id="([^"]+)"/g)].map((match) => match[1]);
     expect(new Set(rendered)).toEqual(new Set(['order_set_a', 'order_set_b']));
     expect(html).toContain('data-order-count="2"');
+  });
+});
+
+/**
+ * v1.17.0 Story 6.3 (AC1, AC2; DW-15-014, DW-15-344 p.1).
+ *  - blok otwartych zamówień pokazuje `display_id` (ten sam co `/user/orders`
+ *    i maile) i NIE ma w DOM ULID-a `order_01…` — mutant renderujący `orderId`
+ *    czerwieni pierwszy przypadek;
+ *  - order-set dwóch sprzedawców renderuje DWA zamówienia;
+ *  - należne uprawnienia widoczne PER BUSINESS UNIT — mutant grupujący
+ *    wszystko w jedną grupę czerwieni ostatni przypadek.
+ */
+import { EntitlementsByBusinessUnit } from '../EntitlementsByBusinessUnit';
+
+describe('Story 6.3 — order-set z `display_id` i uprawnienia per business unit', () => {
+  it('AC2: blok otwartych zamówień renderuje numer `display_id`, bez ULID `order_01` w DOM', () => {
+    const html = render(
+      <ConfirmationPageContent
+        purchase={{
+          kind: 'incomplete_order_set',
+          value: 'cart_01STORY63',
+          openOrderIds: ['order_01STORY63SELLERA', 'order_01STORY63SELLERB'],
+          openOrders: [
+            { orderId: 'order_01STORY63SELLERA', displayId: 1041 },
+            { orderId: 'order_01STORY63SELLERB', displayId: 1042 }
+          ]
+        }}
+      />
+    );
+    expect(html).not.toContain('order_01');
+    expect(html).toContain('Zamówienie nr 1041');
+    expect(html).toContain('Zamówienie nr 1042');
+    expect(html).toContain('data-open-order-count="2"');
+  });
+
+  it('AC2: brak `display_id` z mostka ⇒ nazwany stan „numer niedostępny”, nie ULID', () => {
+    const html = render(
+      <ConfirmationPageContent
+        purchase={{
+          kind: 'incomplete_order_set',
+          value: 'cart_01STORY63',
+          openOrderIds: ['order_01STORY63MISSING'],
+          openOrders: [{ orderId: 'order_01STORY63MISSING', displayId: null }]
+        }}
+      />
+    );
+    expect(html).not.toContain('order_01');
+    expect(html).toContain('data-open-order-display-id="unknown"');
+    expect(html).toContain(messages.confirmation.open_order_number_unavailable);
+  });
+
+  it('AC1: zakup u DWÓCH sprzedawców ⇒ DWA zamówienia na powierzchni (brak redukcji do 1)', () => {
+    const html = render(
+      <ConfirmationPageContent
+        purchase={{
+          kind: 'collection',
+          orderIds: ['order_seller_a', 'order_seller_b'],
+          expectedOrderCount: 2
+        }}
+      />
+    );
+    const rendered = new Set([...html.matchAll(/data-order-id="([^"]+)"/g)].map(m => m[1]));
+    expect(rendered).toEqual(new Set(['order_seller_a', 'order_seller_b']));
+    expect(html).toContain('data-cardinality="complete"');
+  });
+
+  it('AC1: uprawnienia widoczne PER BUSINESS UNIT (dwa salony = dwie grupy), bez kodu vouchera', () => {
+    const html = render(
+      <EntitlementsByBusinessUnit
+        orderKey="order_seller_a"
+        entitlements={[
+          { status: 'ISSUED', salon_name: 'Salon Róża', seller_handle: 'salon-roza', product_name: 'Masaż 60 min' },
+          { status: 'ISSUED', salon_name: 'Salon Róża', seller_handle: 'salon-roza', product_name: 'Manicure' },
+          { status: 'ISSUED', salon_name: 'Studio Lilia', seller_handle: 'studio-lilia', product_name: 'Peeling' },
+          { status: 'ISSUED', voucher_code: 'SECRET-CODE', product_name: 'Bez salonu' } as never
+        ]}
+      />
+    );
+    expect(html).toContain('data-business-unit-count="3"');
+    expect(html).toMatch(/data-business-unit="salon-roza"[^>]*data-entitlement-count="2"/);
+    expect(html).toMatch(/data-business-unit="studio-lilia"[^>]*data-entitlement-count="1"/);
+    expect(html).toContain('data-business-unit="unknown"');
+    expect(html).toContain('Salon Róża');
+    expect(html).toContain('Studio Lilia');
+    expect(html).toContain(messages.confirmation.entitlements_business_unit_unknown);
+    expect(html).toContain(messages.confirmation.entitlements_by_business_unit_title);
+    expect(html).not.toContain('SECRET-CODE');
+  });
+
+  it('brak uprawnień ⇒ sekcja nie renderuje się (bez pustej ceremonii)', () => {
+    const html = render(
+      <EntitlementsByBusinessUnit
+        orderKey="order_x"
+        entitlements={[]}
+      />
+    );
+    expect(html).toBe('');
   });
 });

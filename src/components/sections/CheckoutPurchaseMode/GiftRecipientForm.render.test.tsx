@@ -17,7 +17,10 @@ import { NextIntlClientProvider } from 'next-intl';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import deMessages from '../../../../messages/de.json';
+import enMessages from '../../../../messages/en.json';
 import plMessages from '../../../../messages/pl.json';
+import uaMessages from '../../../../messages/ua.json';
 import { GiftRecipientForm } from './GiftRecipientForm';
 
 declare global {
@@ -142,5 +145,103 @@ describe('GiftRecipientForm — render (AC4)', () => {
       'Nie wyślemy żadnego e-maila do odbiorcy — voucher przekażesz samodzielnie.'
     );
     expect(hint).not.toMatch(/data|termin|scheduled/i);
+  });
+});
+
+/**
+ * v1.17.0 Story 6.3 (AC3, DW-15-008): częściowa porażka zapisu odbiorców
+ * prezentu jest NAZWANA w każdym z 4 locale i odświeża koszyk — nie zostaje
+ * ogólnym „nie zapisano" bez refresh (stan mieszany bez sygnału).
+ */
+describe('GiftRecipientForm — częściowa porażka zapisu (Story 6.3 AC3)', () => {
+  const LOCALES = [
+    ['pl', plMessages],
+    ['en', enMessages],
+    ['de', deMessages],
+    ['ua', uaMessages]
+  ] as const;
+
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    await act(async () => {
+      root = createRoot(container);
+    });
+    mockRefresh.mockClear();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  for (const [locale, messages] of LOCALES) {
+    it(`[${locale}] wynik \`partial\` ⇒ alert o koszyku mieszanym + router.refresh()`, async () => {
+      mockUpdateGiftRecipientCartItems.mockResolvedValueOnce({
+        status: 'partial',
+        failedLineItemIds: ['li_2'],
+        updatedLineItemIds: ['li_1']
+      });
+      await act(async () => {
+        root.render(
+          <NextIntlClientProvider
+            locale={locale}
+            messages={messages}
+          >
+            <GiftRecipientForm lineItemIds={['li_1', 'li_2']} />
+          </NextIntlClientProvider>
+        );
+      });
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>('[data-testid="gift-recipient-send-handover"]')
+          ?.click();
+      });
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('[data-testid="gift-recipient-save"]')?.click();
+      });
+
+      const alert = container.querySelector('[data-testid="gift-recipient-save-partial-status"]');
+      const expected = (messages as any).seller.checkout.gift_recipient.save_partial_failed_status;
+      expect(typeof expected).toBe('string');
+      expect(alert?.textContent).toBe(expected);
+      expect(alert?.getAttribute('role')).toBe('alert');
+      expect(container.querySelector('[data-testid="gift-recipient-save-status"]')).toBeNull();
+      expect(mockRefresh).toHaveBeenCalled();
+    });
+  }
+
+  it('wynik `failed` (wycofanie udane) ⇒ komunikat porażki, bez „zapisano”', async () => {
+    mockUpdateGiftRecipientCartItems.mockResolvedValueOnce({
+      status: 'failed',
+      failedLineItemIds: ['li_2'],
+      rolledBackLineItemIds: ['li_1']
+    });
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider
+          locale="pl"
+          messages={plMessages}
+        >
+          <GiftRecipientForm lineItemIds={['li_1', 'li_2']} />
+        </NextIntlClientProvider>
+      );
+    });
+    await act(async () => {
+      container
+        .querySelector<HTMLButtonElement>('[data-testid="gift-recipient-send-handover"]')
+        ?.click();
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[data-testid="gift-recipient-save"]')?.click();
+    });
+    expect(container.querySelector('[data-testid="gift-recipient-save-failed-status"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="gift-recipient-save-status"]')).toBeNull();
   });
 });

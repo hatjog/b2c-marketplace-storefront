@@ -135,20 +135,28 @@ export function ConfirmationPageContent({ purchase }: Props) {
         <h1 className="heading-xl text-primary">{t(copy.titleKey)}</h1>
         <p className="mt-3 text-secondary">{t(copy.bodyKey)}</p>
         {/* v1.16.0 Story 8.6 (AC1): które zamówienie zostaje otwarte — CAŁY zbiór. */}
-        {purchase.kind === 'incomplete_order_set' && purchase.openOrderIds.length > 0 && (
+        {/* v1.16.0 Story 8.6 (AC1): które zamówienie zostaje otwarte — CAŁY zbiór.
+            v1.17.0 Story 6.3 (DW-15-344 p.1): numer `display_id` (ten sam co
+            `/user/orders` i maile), NIGDY wewnętrzny ULID `order_01…`. */}
+        {purchase.kind === 'incomplete_order_set' && purchase.openOrders.length > 0 && (
           <div
             className="mt-3"
             data-testid="confirmation-open-orders"
-            data-open-order-count={String(purchase.openOrderIds.length)}
+            data-open-order-count={String(purchase.openOrders.length)}
           >
             <p className="text-sm text-primary">{t('purchase_incomplete_open_orders_label')}</p>
             <ul className="mt-1 list-disc pl-5 text-sm text-secondary">
-              {purchase.openOrderIds.map(orderId => (
+              {purchase.openOrders.map(entry => (
                 <li
-                  key={orderId}
-                  data-open-order-id={orderId}
+                  key={entry.orderId}
+                  data-testid="confirmation-open-order"
+                  data-open-order-display-id={
+                    entry.displayId === null ? 'unknown' : String(entry.displayId)
+                  }
                 >
-                  {orderId}
+                  {entry.displayId === null
+                    ? t('open_order_number_unavailable')
+                    : t('open_order_number', { displayId: String(entry.displayId) })}
                 </li>
               ))}
             </ul>

@@ -58,7 +58,11 @@ export function GiftRecipientForm({
   // „Uzupełnij poprawnie dane odbiorcy" — przy błędzie sieci kupująca dostawała
   // instrukcję kierującą ją w złe miejsce i nie miała jak odkryć, że dane
   // po prostu się nie zapisały, a sekcja płatności zostaje zablokowana.
-  const [status, setStatus] = useState<'idle' | 'saved' | 'invalid' | 'failed'>('idle');
+  // v1.17.0 Story 6.3 (AC3, DW-15-008): `partial` = zapis udał się dla części
+  // pozycji, a wycofanie nie — koszyk JEST mieszany i kupująca ma to usłyszeć.
+  const [status, setStatus] = useState<'idle' | 'saved' | 'invalid' | 'failed' | 'partial'>(
+    'idle'
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const messageLength = formData.message.length;
@@ -101,8 +105,11 @@ export function GiftRecipientForm({
     setIsSaving(true);
     try {
       const payload = buildGiftRecipientIssueMetadata(formData);
-      await updateGiftRecipientCartItems({ lineItemIds, payload });
-      setStatus('saved');
+      const result = await updateGiftRecipientCartItems({ lineItemIds, payload });
+      // Wynik bez kształtu (np. stary build serwera) traktujemy jak zapis — tak
+      // jak przed 6.3, gdy funkcja nic nie zwracała, a brak wyjątku = sukces.
+      setStatus(result?.status === 'partial' ? 'partial' : result?.status === 'failed' ? 'failed' : 'saved');
+      // Odświeżenie ZAWSZE — także po porażce: powierzchnia ma pokazać realny stan koszyka.
       router.refresh();
     } catch {
       setStatus('failed');
@@ -260,6 +267,15 @@ export function GiftRecipientForm({
               data-testid="gift-recipient-error-status"
             >
               {t('error_status')}
+            </span>
+          )}
+          {status === 'partial' && (
+            <span
+              role="alert"
+              className="text-sm text-[var(--color-error)]"
+              data-testid="gift-recipient-save-partial-status"
+            >
+              {t('save_partial_failed_status')}
             </span>
           )}
           {status === 'failed' && (

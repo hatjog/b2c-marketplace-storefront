@@ -54,7 +54,39 @@ export type EntitlementData = {
   updated_at?: string | null;
   created_at?: string | null;
   opened_at?: string | null;
+  /** v1.17.0 Story 6.3: business unit (sprzedawca/salon), który uprawnienie realizuje. */
+  salon_name?: string | null;
+  seller_handle?: string | null;
+  product_name?: string | null;
 };
+
+/**
+ * v1.17.0 Story 6.3 (AC1, AD-67): należne uprawnienia pogrupowane PER BUSINESS
+ * UNIT (sprzedawca/salon). Zakup u dwóch sprzedawców to dwa zamówienia, a każde
+ * niesie uprawnienia SWOJEGO business unit — kupująca ma widzieć, u kogo
+ * zrealizuje który skutek. Uprawnienie bez nazwanego business unit NIE znika:
+ * trafia do grupy `unknown` (stan nazwany, nie cisza).
+ */
+export type EntitlementBusinessUnitGroup = {
+  key: string;
+  name: string | null;
+  entitlements: EntitlementData[];
+};
+
+export function groupEntitlementsByBusinessUnit(
+  entitlements: readonly EntitlementData[]
+): EntitlementBusinessUnitGroup[] {
+  const groups = new Map<string, EntitlementBusinessUnitGroup>();
+  for (const entitlement of entitlements) {
+    const handle = entitlement.seller_handle?.trim() || null;
+    const name = entitlement.salon_name?.trim() || null;
+    const key = handle ?? (name ? `name:${name}` : 'unknown');
+    const group = groups.get(key) ?? { key, name: name ?? handle, entitlements: [] };
+    group.entitlements.push(entitlement);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
 
 export function localeTag(locale: string): string {
   switch (locale) {

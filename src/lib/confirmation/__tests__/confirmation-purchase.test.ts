@@ -230,7 +230,9 @@ describe('Story 8.6 — potwierdzenie odnosi się do ZBIORU zamówień order-set
     expect(decision).toEqual({
       kind: 'incomplete_order_set',
       value: 'cart_8_6_order_set',
-      openOrderIds: ['o_b']
+      openOrderIds: ['o_b'],
+      // Story 6.3: mostek sprzed 6.3 bez `display_id` ⇒ numer nazwany jako nieznany.
+      openOrders: [{ orderId: 'o_b', displayId: null }]
     });
   });
 
@@ -266,7 +268,35 @@ describe('Story 8.6 — potwierdzenie odnosi się do ZBIORU zamówień order-set
     expect(decision).toEqual({
       kind: 'incomplete_order_set',
       value: 'cart_8_6_order_set',
-      openOrderIds: ['o_c']
+      openOrderIds: ['o_c'],
+      openOrders: [{ orderId: 'o_c', displayId: null }]
+    });
+  });
+
+  it('Story 6.3 (DW-15-344 p.1): `display_id` z `orders[]` i `open_orders[]` mostka dociera do decyzji', () => {
+    const decision = decideConfirmationPurchase({
+      identifier,
+      bridge: resolveBridgePurchase({
+        orders: [
+          { order_id: 'o_a', terminal: true, display_id: 1041 },
+          { order_id: 'o_b', terminal: false, display_id: 1042 }
+        ],
+        order_count: 2,
+        expected_order_ids: ['o_a', 'o_b', 'o_c'],
+        open_orders: [
+          { order_id: 'o_c', display_id: 1043 },
+          { order_id: 'o_b', display_id: 1042 }
+        ]
+      })
+    });
+    expect(decision).toEqual({
+      kind: 'incomplete_order_set',
+      value: 'cart_8_6_order_set',
+      openOrderIds: ['o_c', 'o_b'],
+      openOrders: [
+        { orderId: 'o_c', displayId: 1043 },
+        { orderId: 'o_b', displayId: 1042 }
+      ]
     });
   });
 });

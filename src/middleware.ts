@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { shouldUseSecureCookieForHeaders } from './lib/http/cookie-secure';
 import { DEFAULT_LOCALE, isSupportedLocale } from './i18n/routing';
 import { PROTECTED_ROUTES } from './lib/constants';
 import { resolveMarketLocales } from './lib/market-locales';
@@ -117,7 +118,7 @@ export async function middleware(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 365,
       path: '/',
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
+      secure: shouldUseSecureCookieForHeaders(request.headers)
     });
     return response;
   }
@@ -140,7 +141,7 @@ export async function middleware(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 365,
       path: '/',
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
+      secure: shouldUseSecureCookieForHeaders(request.headers)
     });
     return response;
   }
@@ -184,7 +185,7 @@ export async function middleware(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 365,
       path: '/',
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production'
+      secure: shouldUseSecureCookieForHeaders(request.headers)
     });
   }
 
@@ -198,7 +199,7 @@ export async function middleware(request: NextRequest) {
         maxAge: 60 * 60 * 24 * 365,
         path: '/',
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: shouldUseSecureCookieForHeaders(request.headers),
         httpOnly: true
       });
     }

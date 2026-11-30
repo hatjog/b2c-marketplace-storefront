@@ -7,11 +7,16 @@ import { redirect } from 'next/navigation';
 import type { CheckoutAddressInput, CheckoutAddressPayload } from '@/lib/checkout/address-payload';
 import {
   resolveBridgePurchase,
+  type OpenOrderRef,
   resolveCompletedOrderIds
 } from '@/lib/checkout/completed-order-ids';
 import { resolveStorefrontImageSrc } from '@/lib/helpers/asset-reference';
 import { getMarketId } from '@/lib/helpers/market-filter';
 import medusaError from '@/lib/helpers/medusa-error';
+import {
+  applyGiftRecipientToLineItems,
+  type GiftRecipientUpdateResult
+} from '@/lib/checkout/gift-recipient-update';
 import { assertPersistedLineItemId } from '@/lib/helpers/optimistic-line-item';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
 import {
@@ -691,7 +696,7 @@ export async function updateGiftRecipientCartItems({
 }: {
   lineItemIds: string[];
   payload: GiftRecipientFormData | GiftRecipientIssueMetadata;
-}) {
+}): Promise<GiftRecipientUpdateResult> {
   const cartId = await getCartId();
 
   if (!cartId) {
@@ -714,29 +719,27 @@ export async function updateGiftRecipientCartItems({
       ? payload
       : buildGiftRecipientIssueMetadata(payload);
 
-  await Promise.all(
-    targetItems.map(item =>
-      sdk.store.cart.updateLineItem(
-        cartId,
-        item.id,
-        {
-          quantity: item.quantity,
-          metadata: {
-            ...(item.metadata ?? {}),
-            purchase_mode: 'gift',
-            is_gift: true,
-            ...giftRecipientMetadata
-          }
-        },
-        {},
-        headers
-      )
-    )
-  ).catch(medusaError);
+  const result = await applyGiftRecipientToLineItems(
+    targetItems.map(item => ({
+      id: item.id,
+      quantity: item.quantity,
+      metadata: (item.metadata ?? null) as Record<string, unknown> | null
+    })),
+    giftRecipientMetadata as unknown as Record<string, unknown>,
+    (lineItemId, body) => sdk.store.cart.updateLineItem(cartId, lineItemId, body, {}, headers)
+  );
 
+  if (result.status !== 'saved') {
+    console.warn(
+      `[gift-recipient] update ${result.status} cart=${cartId} failed=${result.failedLineItemIds.length}`
+    );
+  }
+
+  // Rewalidacja ZAWSZE — także po porażce, żeby powierzchnia pokazała realny stan koszyka.
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag);
   revalidatePath('/checkout');
+  return result;
 }
 
 export async function deleteLineItem(lineId: string) {
@@ -1068,6 +1071,8 @@ export type CompletedPurchaseRead = {
   /** v1.16.0 Story 8.6: zbiór oczekiwany i otwarte zamówienia z mostka. */
   expectedOrderIds?: string[] | null;
   openOrderIds?: string[];
+  /** v1.17.0 Story 6.3: otwarte zamówienia z numerem `display_id` z mostka. */
+  openOrders?: OpenOrderRef[];
   state: CompletedPurchaseReadState;
   readFailed: boolean;
 };

@@ -2,9 +2,23 @@ import 'server-only';
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-import { cookies as nextCookies } from 'next/headers';
+import { cookies as nextCookies, headers as nextHeaders } from 'next/headers';
+
+import { shouldUseSecureCookieForHeaders } from '@/lib/http/cookie-secure';
 
 import { resolveStorefrontLocale } from '@/lib/sdk/locale-interceptor';
+
+/**
+ * v1.17.0 Story 6.3 (AC5, DW-15-013): `secure` wg HOSTA żądania, nie `NODE_ENV`
+ * (reguła w `lib/http/cookie-secure.ts`). Brak kontekstu żądania ⇒ `secure`.
+ */
+async function resolveCookieSecure(): Promise<boolean> {
+  try {
+    return shouldUseSecureCookieForHeaders(await nextHeaders());
+  } catch {
+    return true;
+  }
+}
 
 export const getAuthHeaders = async (): Promise<{ authorization: string } | {}> => {
   const cookies = await nextCookies();
@@ -67,7 +81,7 @@ export const setAuthToken = async (token: string) => {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production'
+    secure: await resolveCookieSecure()
   });
 };
 
@@ -96,7 +110,7 @@ export const setCartId = async (cartId: string) => {
     // `lax` nadal nie wysyła go w żądaniach osadzonych ani cross-site POST.
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production'
+    secure: await resolveCookieSecure()
   });
 };
 
@@ -153,7 +167,7 @@ export const setCompletedCartId = async (cartId: string) => {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production'
+    secure: await resolveCookieSecure()
   });
 };
 
@@ -406,7 +420,7 @@ export const setPaymentReturnOutcome = async (
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: process.env.NODE_ENV === 'production'
+    secure: await resolveCookieSecure()
   });
   return 'ready';
 };

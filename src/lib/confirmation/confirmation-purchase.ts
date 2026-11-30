@@ -44,6 +44,7 @@
  * zmierzyć wykonaniem, a nie tylko przeczytać.
  */
 
+import type { OpenOrderRef } from '@/lib/checkout/completed-order-ids';
 import type { PaymentReturnIdentifier } from '@/lib/checkout/payment-return-identifier';
 
 export type ConfirmationPurchase =
@@ -73,7 +74,13 @@ export type ConfirmationPurchase =
    * zamówienia, które nie osiągnęły stanu terminalnego albo brakują w zbiorze
    * (pusta lista = backend sprzed 8.6, który nie umiał ich wskazać).
    */
-  | { kind: 'incomplete_order_set'; value: string; openOrderIds: string[] }
+  | {
+      kind: 'incomplete_order_set';
+      value: string;
+      openOrderIds: string[];
+      /** v1.17.0 Story 6.3 (DW-15-344 p.1): te same zamówienia z numerem `display_id`. */
+      openOrders: OpenOrderRef[];
+    }
   | { kind: 'malformed_purchase'; value: string }
   /** Wartość spoza dziedziny — BŁĄD, nie wartość domyślna (AD-19). */
   | { kind: 'out_of_domain'; value: string };
@@ -89,6 +96,8 @@ export interface BridgePurchaseRead {
   readFailed?: boolean;
   /** v1.16.0 Story 8.6: zamówienia otwarte wg porównania zbiorów w mostku. */
   openOrderIds?: string[];
+  /** v1.17.0 Story 6.3: otwarte zamówienia z numerem `display_id`. */
+  openOrders?: OpenOrderRef[];
   state?: 'complete' | 'empty' | 'incomplete' | 'malformed' | 'read_failed' | 'access_denied';
 }
 
@@ -134,7 +143,14 @@ export function decideConfirmationPurchase(input: {
     return {
       kind: 'incomplete_order_set',
       value: identifier.value,
-      openOrderIds: [...(bridge.openOrderIds ?? [])]
+      openOrderIds: [...(bridge.openOrderIds ?? [])],
+      openOrders: (bridge.openOrderIds ?? []).map(
+        orderId =>
+          bridge.openOrders?.find(entry => entry.orderId === orderId) ?? {
+            orderId,
+            displayId: null
+          }
+      )
     };
   }
 
