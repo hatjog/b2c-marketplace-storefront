@@ -364,3 +364,37 @@ describe('Story 8.3 AC1 — render niesie cykl życia powrotu (data-return-lifec
     expect(element.props['data-return-lifecycle']).toBe('never_started');
   });
 });
+
+// ── v1.17.0 Story 6.2 (AC1/AC2/AC3): wiersz tabeli 6.1 na powierzchni renderu ──
+
+describe('Story 6.2 — render niesie wiersz zamkniętej tabeli 6.1 (data-return-row)', () => {
+  it('AC1/AC2: domknięty koszyk (pierwszy powrót po domknięciu i każde odświeżenie) ⇒ wiersz `success`', async () => {
+    bridgeReturns([ORDER_A, ORDER_B]);
+    const params = { redirect_status: 'succeeded', payment_intent: 'pi_3STORY62', gp_return: 'done' };
+    const first = (await PaymentStatusPage(pageProps(params))) as { props: Record<string, unknown> };
+    const reload = (await PaymentStatusPage(pageProps(params))) as { props: Record<string, unknown> };
+    expect(first.props['data-return-row']).toBe('success');
+    expect(reload.props['data-return-row']).toBe('success');
+    // Odświeżenie jest ODCZYTEM: żadnego POST w renderze.
+    expect(
+      fetchQuery.mock.calls.some(([, init]) => (init as { method?: string } | undefined)?.method === 'POST')
+    ).toBe(false);
+  });
+
+  it('AC3: porzucony challenge (PI `requires_action`, powrót bez `redirect_status`) ⇒ wiersz `unfinished`', async () => {
+    chargeReturns({ ok: true, data: { charge: 'not_charged', reason: 'all_intents_not_charged' } });
+    const element = (await PaymentStatusPage(pageProps({ payment_intent: 'pi_3STORY62' }))) as {
+      props: Record<string, unknown>;
+    };
+    expect(element.props['data-return-row']).toBe('unfinished');
+    expect(findNoticeProps(element)?.lifecycle).toBe('interrupted');
+  });
+
+  it('kontrola: odrzucony 3DS (`redirect_status=failed`, nie pobrano) ⇒ wiersz `not_charged`, nie `unfinished`', async () => {
+    chargeReturns({ ok: true, data: { charge: 'not_charged', reason: 'all_intents_not_charged' } });
+    const element = (await PaymentStatusPage(
+      pageProps({ redirect_status: 'failed', payment_intent: 'pi_3STORY62' })
+    )) as { props: Record<string, unknown> };
+    expect(element.props['data-return-row']).toBe('not_charged');
+  });
+});
