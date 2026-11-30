@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { applyGiftRecipientToLineItems } from '@/lib/checkout/gift-recipient-update';
+import { applyGiftRecipientToLineItems, buildRollbackMetadata } from '@/lib/checkout/gift-recipient-update';
 
 const ITEMS = [
   { id: 'li_1', quantity: 1, metadata: { note: 'a' } },
@@ -17,7 +17,28 @@ const ITEMS = [
 ];
 const GIFT = { gift_recipient_send_timing: 'handover', gift_recipient_bound_to_voucher_issue: true };
 
-/** Atrapa KOSZYKA: trzyma metadane pozycji i odrzuca wskazane zapisy. */
+/**
+ * Wierna kopia `mergeMetadata` z @medusajs/utils 2.14.2
+ * (dist/common/merge-metadata.js) — tak backend zapisuje `metadata` pozycji
+ * w `updateLineItemInCart`: klucz nieobecny w łacie ZOSTAJE, `""` usuwa klucz.
+ * Storefront nie ma @medusajs/utils w zależnościach, stąd kopia 1:1.
+ */
+function medusaMergeMetadata(
+  metadata: Record<string, unknown>,
+  metadataToMerge: Record<string, unknown>
+): Record<string, unknown> {
+  const merged = { ...metadata };
+  for (const [key, value] of Object.entries(metadataToMerge)) {
+    if (value === '') {
+      delete merged[key];
+      continue;
+    }
+    merged[key] = value;
+  }
+  return merged;
+}
+
+/** Atrapa KOSZYKA: trzyma metadane pozycji, SCALA zapisy jak Medusa i odrzuca wskazane zapisy. */
 function cartDouble(failOn: (lineItemId: string, call: number) => boolean) {
   const state = new Map<string, Record<string, unknown>>(
     ITEMS.map(item => [item.id, { ...(item.metadata ?? {}) }])
@@ -27,7 +48,7 @@ function cartDouble(failOn: (lineItemId: string, call: number) => boolean) {
     const call = (calls.get(lineItemId) ?? 0) + 1;
     calls.set(lineItemId, call);
     if (failOn(lineItemId, call)) throw new Error(`update ${lineItemId} failed`);
-    state.set(lineItemId, body.metadata);
+    state.set(lineItemId, medusaMergeMetadata(state.get(lineItemId) ?? {}, body.metadata));
   });
   return { state, update };
 }
@@ -75,5 +96,26 @@ describe('Story 6.3 AC3 — zapis odbiorcy prezentu przy częściowej porażce',
       rolledBackLineItemIds: []
     });
     expect(cart.update).toHaveBeenCalledTimes(3);
+  });
+
+  it('wycofanie na scalaniu Medusy usuwa klucze dodane zapisem (mutant „pełna podmiana” czerwieni)', async () => {
+    const cart = cartDouble((id, call) => id === 'li_3' && call === 1);
+    const result = await applyGiftRecipientToLineItems(ITEMS, GIFT, cart.update);
+    expect(result.status).toBe('failed');
+    // Na scalaniu łata bez kluczy prezentu niczego nie cofa — po wycofaniu
+    // pozycje mają DOKŁADNIE metadane sprzed zapisu.
+    expect(cart.state.get('li_1')).toEqual({ note: 'a' });
+    expect(cart.state.get('li_2')).toEqual({});
+    for (const meta of cart.state.values()) {
+      for (const key of ['is_gift', 'purchase_mode', ...Object.keys(GIFT)]) {
+        expect(meta).not.toHaveProperty(key);
+      }
+    }
+  });
+
+  it('klucz istniejący przed zapisem wraca do poprzedniej wartości, nowy dostaje `""`', () => {
+    expect(
+      buildRollbackMetadata({ purchase_mode: 'self', note: 'a' }, { purchase_mode: 'gift', is_gift: true })
+    ).toEqual({ purchase_mode: 'self', note: 'a', is_gift: '' });
   });
 });

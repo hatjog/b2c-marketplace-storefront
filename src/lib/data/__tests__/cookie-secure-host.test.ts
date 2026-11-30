@@ -79,8 +79,18 @@ describe('reguła secure wg hosta (helper)', () => {
     expect(shouldUseSecureCookieForHeaders({ get: name => headers.get(name) ?? null })).toBe(true);
   });
 
-  it('localhost przy NODE_ENV=production ⇒ bez secure (lokalny dev po HTTP)', () => {
-    setNodeEnv('production');
+  it.each(['localhost:8000', '127.0.0.1', '[::1]:9000'])(
+    'produkcja za lokalnym reverse proxy (Host %p) ⇒ ZAWSZE secure',
+    host => {
+      setNodeEnv('production');
+      const headers = new Map([['host', host], ['x-forwarded-host', host]]);
+      expect(shouldUseSecureCookieForHeaders({ get: name => headers.get(name) ?? null })).toBe(true);
+      expect(shouldUseSecureCookie('localhost')).toBe(true);
+    }
+  );
+
+  it('localhost poza produkcją (NODE_ENV=development) ⇒ bez secure (lokalny dev po HTTP)', () => {
+    setNodeEnv('development');
     const headers = new Map([['host', 'localhost:8000']]);
     expect(shouldUseSecureCookieForHeaders({ get: name => headers.get(name) ?? null })).toBe(false);
   });
@@ -103,8 +113,19 @@ describe('cookies.ts — dowód koszyka i tokeny (KU-67.6)', () => {
     expect(secureByName.get('_gp_completed_cart')).toBe(true);
   });
 
-  it('localhost ⇒ secure=false niezależnie od NODE_ENV=production', async () => {
+  it('NODE_ENV=production i Host localhost (lokalny proxy) ⇒ `_medusa_cart_id`, `_medusa_jwt` z secure=true', async () => {
     setNodeEnv('production');
+    requestHeaders.set('host', '127.0.0.1:8000');
+    await setCartId('cart_1');
+    await setAuthToken('jwt_1');
+    for (const name of ['_medusa_cart_id', '_medusa_jwt']) {
+      const call = set.mock.calls.find(entry => entry[0] === name);
+      expect((call?.[2] as { secure?: boolean }).secure).toBe(true);
+    }
+  });
+
+  it('localhost przy NODE_ENV=development ⇒ secure=false', async () => {
+    setNodeEnv('development');
     requestHeaders.set('host', 'localhost:8000');
     await setCartId('cart_1');
     const call = set.mock.calls.find(entry => entry[0] === '_medusa_cart_id');
@@ -145,5 +166,17 @@ describe('middleware.ts — wykonanie na realnym kształcie żądania (KU-67.6)'
     const localCookie = local.headers.get('set-cookie') ?? '';
     expect(localCookie).toMatch(/_gp_lang=/);
     expect(localCookie).not.toMatch(/;\s*Secure/i);
+  });
+
+  it('NODE_ENV=production, Host 127.0.0.1 (proxy_pass bez Host) ⇒ `_gp_lang` z Secure', async () => {
+    setNodeEnv('production');
+    const { NextRequest } = await import('next/server');
+    const { middleware } = await import('../../../middleware');
+    const proxied = await middleware(
+      new NextRequest('http://127.0.0.1:8000/', { headers: { host: '127.0.0.1:8000' } })
+    );
+    const cookie = proxied.headers.get('set-cookie') ?? '';
+    expect(cookie).toMatch(/_gp_lang=/);
+    expect(cookie).toMatch(/;\s*Secure/i);
   });
 });

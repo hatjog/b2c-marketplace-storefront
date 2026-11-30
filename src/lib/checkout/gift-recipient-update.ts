@@ -23,22 +23,43 @@ export type GiftRecipientUpdateResult =
 type GiftLineItem = { id: string; quantity: number; metadata?: Record<string, unknown> | null };
 type UpdateLineItemFn = (lineItemId: string, body: { quantity: number; metadata: Record<string, unknown> }) => Promise<unknown>;
 
+/** Wartość, którą `mergeMetadata` (Medusa) traktuje jako usunięcie klucza. */
+export const MEDUSA_METADATA_DELETE_VALUE = '';
+
+/**
+ * Łata wycofania: dla każdego klucza zapisanego przez prezent — wartość sprzed
+ * zapisu, a gdy klucza wcześniej nie było — `""` (usunięcie przy scaleniu).
+ * Pozostałe klucze sprzed zapisu powtarzane bez zmian.
+ */
+export function buildRollbackMetadata(
+  original: Record<string, unknown>,
+  writtenPatch: Record<string, unknown>
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = { ...original };
+  for (const key of Object.keys(writtenPatch)) {
+    patch[key] = Object.prototype.hasOwnProperty.call(original, key)
+      ? original[key]
+      : MEDUSA_METADATA_DELETE_VALUE;
+  }
+  return patch;
+}
+
 /** Czysta orkiestracja zapisu + wycofania — mierzalna bez sieci i bez `'use server'` I/O. */
 export async function applyGiftRecipientToLineItems(
   items: readonly GiftLineItem[],
   giftRecipientMetadata: Record<string, unknown>,
   updateLineItem: UpdateLineItemFn
 ): Promise<GiftRecipientUpdateResult> {
+  const writtenPatch: Record<string, unknown> = {
+    purchase_mode: 'gift',
+    is_gift: true,
+    ...giftRecipientMetadata
+  };
   const settled = await Promise.allSettled(
     items.map(item =>
       updateLineItem(item.id, {
         quantity: item.quantity,
-        metadata: {
-          ...(item.metadata ?? {}),
-          purchase_mode: 'gift',
-          is_gift: true,
-          ...giftRecipientMetadata
-        }
+        metadata: { ...(item.metadata ?? {}), ...writtenPatch }
       })
     )
   );
@@ -51,10 +72,16 @@ export async function applyGiftRecipientToLineItems(
     return { status: 'saved', updatedLineItemIds: updated.map(item => item.id) };
   }
 
-  // Wycofanie zapisanych pozycji do metadanych SPRZED zapisu (pełna podmiana).
+  // Wycofanie zapisanych pozycji do metadanych SPRZED zapisu. Medusa SCALA
+  // metadane (`mergeMetadata` w @medusajs/utils 2.14.2: klucz nieobecny w łacie
+  // zostaje), więc łata wycofania musi JAWNIE usuwać klucze dodane zapisem —
+  // wartość `""` jest dla `mergeMetadata` usunięciem klucza.
   const rollback = await Promise.allSettled(
     updated.map(item =>
-      updateLineItem(item.id, { quantity: item.quantity, metadata: { ...(item.metadata ?? {}) } })
+      updateLineItem(item.id, {
+        quantity: item.quantity,
+        metadata: buildRollbackMetadata(item.metadata ?? {}, writtenPatch)
+      })
     )
   );
   const stillUpdated = updated.filter((_, index) => rollback[index].status === 'rejected');

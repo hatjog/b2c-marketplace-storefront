@@ -11,6 +11,12 @@
  * nieczytelny ⇒ `secure` (fail-secure). LAN po HTTP nie jest wspieranym
  * trybem — dostęp spoza localhost idzie przez tunel HTTPS.
  *
+ * Runda fix 2 (checkpoint PO): build PRODUKCYJNY (`NODE_ENV=production`)
+ * ZAWSZE daje `secure`, niezależnie od hosta — lokalny reverse proxy
+ * (`proxy_pass` bez przekazania `Host`) podaje `127.0.0.1`/`localhost` i nie
+ * może zdjąć `Secure` z `_medusa_jwt`/`_medusa_cart_id` na produkcji. Wyjątek
+ * localhost działa wyłącznie poza produkcją (lokalny `next dev` po HTTP).
+ *
  * Moduł jest CZYSTY (bez `next/headers`), żeby regułę dało się zmierzyć
  * wykonaniem w `cookies.ts` (server actions) i w `middleware.ts` (edge).
  */
@@ -33,8 +39,9 @@ export function hostnameFromHostHeader(raw: string | null | undefined): string |
   return host || null;
 }
 
-/** `true`, gdy cookie MUSI mieć `secure` — host spoza zbioru lokalnego, niezależnie od `NODE_ENV`. */
+/** `true`, gdy cookie MUSI mieć `secure` — zawsze na produkcji; poza nią host spoza zbioru lokalnego. */
 export function shouldUseSecureCookie(hostname: string | null | undefined): boolean {
+  if (process.env.NODE_ENV === 'production') return true;
   if (typeof hostname !== 'string' || hostname.trim() === '') return true;
   return !INSECURE_COOKIE_HOSTS.has(hostname.trim().toLowerCase());
 }
