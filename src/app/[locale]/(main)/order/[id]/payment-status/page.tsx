@@ -37,6 +37,7 @@ import { StorefrontI18nLongContentProbe, StorefrontRouteStateSignal } from '@/co
 import { PaymentReturnAutoRefresh } from '@/components/sections/PaymentReturnNotice/PaymentReturnAutoRefresh';
 import { PaymentReturnNotice } from '@/components/sections/PaymentReturnNotice/PaymentReturnNotice';
 import { PaymentStatusV180 } from '@/components/sections/PaymentStatusV180/PaymentStatusV180';
+import { resolvePaymentReturnRow } from '@/lib/checkout/payment-return-state';
 import { resolvePaymentReturn } from '@/lib/data/payment-return';
 
 // CRITICAL: force-dynamic — payment status is volatile; no shared ISR cache.
@@ -104,10 +105,16 @@ export default async function PaymentStatusPage(props: Props) {
     redirect(completionRedirect);
   }
 
+  // v1.17.0 Story 6.2 (AC1/AC2, AD-67): wiersz zamkniętej tabeli 6.1 jest na
+  // powierzchni dla KAŻDEGO stanu, także potwierdzonego (`success`), żeby
+  // przebieg live i odświeżenie asertowały wiersz, a nie tylko brak błędu.
+  const returnRow = resolvePaymentReturnRow(result, charge ?? null, lifecycle, chargeReason);
+
   return (
     <main
       id="main-content"
       data-return-lifecycle={lifecycle}
+      data-return-row={returnRow}
       className="container py-8"
     >
       <StorefrontRouteStateSignal
